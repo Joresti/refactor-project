@@ -6,11 +6,13 @@ import { CustomerRow } from '../core/models/customer-row.model';
 import { DataTableComponent, ColumnConfig, BulkAction } from '../shared/components/data-table/data-table.component';
 import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
 import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/active-filters/active-filters.component';
+import { DateRangeFilterComponent, DateRangeOption } from '../shared/components/date-range-filter/date-range-filter.component';
+import { StatCardComponent } from '../shared/components/stat-card/stat-card.component';
 
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent, DateRangeFilterComponent, StatCardComponent],
   template: `
 <app-nav-bar />
 
@@ -24,82 +26,48 @@ import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/activ
 
     <!-- Date Range Filter -->
     <div class="mb-6 bg-white rounded-lg shadow p-4">
-      <div class="flex items-center gap-4 flex-wrap">
-        <span class="text-sm font-medium text-gray-700">Time Period:</span>
-        <div class="flex gap-2">
-          @for (range of dateRanges; track range.value) {
-            <button
-              (click)="onDateRangeChange(range.value)"
-              [class]="selectedRange === range.value ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'"
-              class="px-4 py-2 rounded-lg text-sm font-medium transition-all">
-              {{ range.label }}
-            </button>
-          }
-        </div>
-      </div>
+      <app-date-range-filter
+        [options]="dateRanges"
+        [selectedValue]="selectedRange"
+        (selectionChange)="onDateRangeChange($event)" />
     </div>
 
     <!-- KPI Cards -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-      <!-- Total Customers -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">Total Customers</p>
-            <p class="text-2xl font-bold text-gray-900">{{ totalCustomers.toLocaleString() }}</p>
-          </div>
-          <div class="p-3 bg-indigo-100 rounded-full">
-            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
+      <app-stat-card
+        title="Total Customers"
+        [value]="totalCustomers"
+        [formattedValue]="totalCustomers.toLocaleString()"
+        iconPath="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+        iconBgColor="bg-indigo-100"
+        iconColor="text-indigo-600" />
 
-      <!-- New Customers -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">New Customers</p>
-            <p class="text-2xl font-bold text-blue-600">{{ newCustomers.toLocaleString() }}</p>
-          </div>
-          <div class="p-3 bg-blue-100 rounded-full">
-            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
+      <app-stat-card
+        title="New Customers"
+        [value]="newCustomers"
+        [formattedValue]="newCustomers.toLocaleString()"
+        valueColor="text-blue-600"
+        iconPath="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+        iconBgColor="bg-blue-100"
+        iconColor="text-blue-600" />
 
-      <!-- VIP Customers -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">VIP Customers</p>
-            <p class="text-2xl font-bold text-purple-600">{{ vipCustomers.toLocaleString() }}</p>
-          </div>
-          <div class="p-3 bg-purple-100 rounded-full">
-            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
+      <app-stat-card
+        title="VIP Customers"
+        [value]="vipCustomers"
+        [formattedValue]="vipCustomers.toLocaleString()"
+        valueColor="text-purple-600"
+        iconPath="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
+        iconBgColor="bg-purple-100"
+        iconColor="text-purple-600" />
 
-      <!-- At-Risk Customers -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">At-Risk Customers</p>
-            <p class="text-2xl font-bold text-red-600">{{ atRiskCustomers.toLocaleString() }}</p>
-          </div>
-          <div class="p-3 bg-red-100 rounded-full">
-            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
+      <app-stat-card
+        title="At-Risk Customers"
+        [value]="atRiskCustomers"
+        [formattedValue]="atRiskCustomers.toLocaleString()"
+        valueColor="text-red-600"
+        iconPath="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+        iconBgColor="bg-red-100"
+        iconColor="text-red-600" />
     </div>
 
     <!-- Segment Filters -->
@@ -265,11 +233,11 @@ export class CustomersComponent implements OnInit {
   Math = Math;
 
   // Date range filter
-  dateRanges = [
-    { label: '7 Days', value: '7d' as const },
-    { label: '30 Days', value: '30d' as const },
-    { label: '90 Days', value: '90d' as const },
-    { label: 'All Time', value: 'all' as const }
+  dateRanges: DateRangeOption[] = [
+    { label: '7 Days', value: '7d' },
+    { label: '30 Days', value: '30d' },
+    { label: '90 Days', value: '90d' },
+    { label: 'All Time', value: 'all' }
   ];
   selectedRange: '7d' | '30d' | '90d' | 'all' = '30d';
 
@@ -388,8 +356,8 @@ export class CustomersComponent implements OnInit {
   }
 
   // Event handlers
-  onDateRangeChange(range: string): void {
-    this.selectedRange = range as any;
+  onDateRangeChange(range: string | number): void {
+    this.selectedRange = range as '7d' | '30d' | '90d' | 'all';
     this.filterCustomers();
     this.calculateKPIs();
     this.calculateLTVCounts();

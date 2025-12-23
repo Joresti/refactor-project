@@ -1,0 +1,45 @@
+<div
+  class="rounded-lg shadow p-6 transition-all"
+  [class]="cardBgColor() + ' ' + cardClass() + (clickable() ? ' cursor-pointer hover:shadow-lg' : ' border border-gray-200 hover:shadow-md')"
+  (click)="onClick()">
+  <div class="flex items-center justify-between">
+    <div>
+      <p class="text-sm font-medium uppercase tracking-wide text-gray-500">{{ title() }}</p>
+      <p class="text-2xl font-bold mt-1" [class]="valueColor()">
+        {{ formattedValue() || value() }}
+      </p>
+    </div>
+    @if (iconPath()) {
+      <div class="p-2 rounded-full" [class]="iconBgColor()">
+        <svg class="w-6 h-6" [class]="iconColor()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="iconPath()"></path>
+        </svg>
+      </div>
+    }
+  </div>
+  @if (change() !== null) {
+    <div class="flex items-center mt-2 text-sm">
+      @if (change()! >= 0) {
+        <span class="text-emerald-600 flex items-center">
+          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+          </svg>
+          {{ '+' + change()!.toFixed(1) + '%' }}
+        </span>
+      } @else {
+        <span class="text-red-600 flex items-center">
+          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+          </svg>
+          {{ change()!.toFixed(1) + '%' }}
+        </span>
+      }
+      <span class="text-gray-400 ml-2">{{ changeLabel() }}</span>
+    </div>
+  }
+  @if (subtitle()) {
+    <div class="mt-2">
+      <span class="text-xs text-gray-500">{{ subtitle() }}</span>
+    </div>
+  }
+</div>

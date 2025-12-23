@@ -7,11 +7,13 @@ import { ProductPerformance, CategorySales, LTVBucket } from '../core/models/ana
 import { DataTableComponent, ColumnConfig } from '../shared/components/data-table/data-table.component';
 import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
 import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/active-filters/active-filters.component';
+import { DateRangeFilterComponent, DateRangeOption } from '../shared/components/date-range-filter/date-range-filter.component';
+import { StatCardComponent } from '../shared/components/stat-card/stat-card.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent],
+  imports: [CommonModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent, DateRangeFilterComponent, StatCardComponent],
   templateUrl: './dashboard.component.html',
   styles: [`
     :host {
@@ -30,11 +32,11 @@ export class DashboardComponent implements OnInit {
   store!: Store;
 
   // Date range filter
-  dateRanges = [
-    { label: '7 Days', value: '7d' as const },
-    { label: '30 Days', value: '30d' as const },
-    { label: '90 Days', value: '90d' as const },
-    { label: 'All Time', value: 'all' as const }
+  dateRanges: DateRangeOption[] = [
+    { label: '7 Days', value: '7d' },
+    { label: '30 Days', value: '30d' },
+    { label: '90 Days', value: '90d' },
+    { label: 'All Time', value: 'all' }
   ];
   selectedRange: '7d' | '30d' | '90d' | 'all' = '30d';
 
@@ -135,8 +137,8 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  onDateRangeChange(range: '7d' | '30d' | '90d' | 'all'): void {
-    this.selectedRange = range;
+  onDateRangeChange(range: string | number): void {
+    this.selectedRange = range as '7d' | '30d' | '90d' | 'all';
     this.isLoading = true;
     this.isLoadingProducts = true;
     this.isLoadingCategories = true;
@@ -355,5 +357,23 @@ export class DashboardComponent implements OnInit {
     } else if (type === 'product') {
       this.clearProductFilter();
     }
+  }
+
+  formatCurrency(value: number): string {
+    if (value >= 1000000) {
+      return '$' + (value / 1000000).toFixed(1) + 'M';
+    } else if (value >= 1000) {
+      return '$' + (value / 1000).toFixed(1) + 'K';
+    }
+    return '$' + value.toFixed(2);
+  }
+
+  formatNumber(value: number): string {
+    if (value >= 1000000) {
+      return (value / 1000000).toFixed(1) + 'M';
+    } else if (value >= 1000) {
+      return (value / 1000).toFixed(1) + 'K';
+    }
+    return value.toLocaleString();
   }
 }

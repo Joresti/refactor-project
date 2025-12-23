@@ -10,19 +10,10 @@
 
     <!-- Date Range Filter -->
     <div class="mb-6 bg-white rounded-lg shadow p-4">
-      <div class="flex items-center gap-4 flex-wrap">
-        <span class="text-sm font-medium text-gray-700">Time Period:</span>
-        <div class="flex gap-2">
-          @for (option of dateRangeOptions; track option.value) {
-            <button
-              (click)="onDateRangeChange(option.value)"
-              [class]="getDateRangeButtonClass(option.value)"
-              class="px-4 py-2 rounded-lg text-sm font-medium transition-all">
-              {{ option.label }}
-            </button>
-          }
-        </div>
-      </div>
+      <app-date-range-filter
+        [options]="dateRangeOptions"
+        [selectedValue]="selectedDaysBack"
+        (selectionChange)="onDateRangeChange($event)" />
     </div>
 
     <!-- Active Filters Indicator -->
@@ -39,51 +30,18 @@
     <!-- Status KPI Cards -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
       @for (status of allStatuses; track status) {
-        <div
-          (click)="onStatusCardClick(status)"
-          [class]="getStatusCardClass(status)"
-          class="rounded-lg shadow p-4 cursor-pointer transition-all hover:shadow-lg">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium capitalize" [class]="getStatusTextClass(status)">{{ status }}</p>
-              <p class="text-2xl font-bold mt-1" [class]="getStatusCountClass(status)">{{ getStatusCount(status) }}</p>
-            </div>
-            <div [class]="getStatusIconBgClass(status)" class="p-2 rounded-full">
-              @switch (status) {
-                @case ('pending') {
-                  <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                }
-                @case ('processing') {
-                  <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                  </svg>
-                }
-                @case ('shipped') {
-                  <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
-                  </svg>
-                }
-                @case ('delivered') {
-                  <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                }
-                @case ('cancelled') {
-                  <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                }
-              }
-            </div>
-          </div>
-          <div class="mt-2">
-            <span class="text-xs" [class]="getStatusPercentClass(status)">
-              {{ getStatusPercentage(status) }}% of total
-            </span>
-          </div>
-        </div>
+        <app-stat-card
+          [title]="capitalizeStatus(status)"
+          [value]="getStatusCount(status)"
+          [subtitle]="getStatusPercentage(status) + '% of total'"
+          [iconPath]="getStatusIconPath(status)"
+          [iconBgColor]="getStatusIconBgClass(status)"
+          [iconColor]="getStatusIconColor(status)"
+          [valueColor]="getStatusCountClass(status)"
+          [cardBgColor]="getStatusBgColor(status)"
+          [cardClass]="getStatusRingClass(status)"
+          [clickable]="true"
+          (cardClick)="onStatusCardClick(status)" />
       }
     </div>
 
@@ -166,45 +124,29 @@
 
     <!-- Summary Stats -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">Total Revenue</p>
-            <p class="text-2xl font-bold text-gray-900">{{ totalRevenue | currency }}</p>
-          </div>
-          <div class="p-3 bg-green-100 rounded-full">
-            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">Average Order Value</p>
-            <p class="text-2xl font-bold text-gray-900">{{ averageOrderValue | currency }}</p>
-          </div>
-          <div class="p-3 bg-blue-100 rounded-full">
-            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-500">Fulfillment Rate</p>
-            <p class="text-2xl font-bold text-gray-900">{{ fulfillmentRate | number:'1.1-1' }}%</p>
-          </div>
-          <div class="p-3 bg-purple-100 rounded-full">
-            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
+      <app-stat-card
+        title="Total Revenue"
+        [value]="totalRevenue"
+        [formattedValue]="formatCurrency(totalRevenue)"
+        iconPath="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+        iconBgColor="bg-green-100"
+        iconColor="text-green-600" />
+
+      <app-stat-card
+        title="Average Order Value"
+        [value]="averageOrderValue"
+        [formattedValue]="formatCurrency(averageOrderValue)"
+        iconPath="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        iconBgColor="bg-blue-100"
+        iconColor="text-blue-600" />
+
+      <app-stat-card
+        title="Fulfillment Rate"
+        [value]="fulfillmentRate"
+        [formattedValue]="(fulfillmentRate | number:'1.1-1') + '%'"
+        iconPath="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+        iconBgColor="bg-purple-100"
+        iconColor="text-purple-600" />
     </div>
   </div>
 </div>

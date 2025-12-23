@@ -7,11 +7,13 @@ import { Order } from '../core/models/order.model';
 import { DataTableComponent, ColumnConfig } from '../shared/components/data-table/data-table.component';
 import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
 import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/active-filters/active-filters.component';
+import { DateRangeFilterComponent, DateRangeOption } from '../shared/components/date-range-filter/date-range-filter.component';
+import { StatCardComponent } from '../shared/components/stat-card/stat-card.component';
 
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent, DateRangeFilterComponent, StatCardComponent],
   templateUrl: './orders.component.html',
   styles: [`
     .rotate-90 {
@@ -27,7 +29,7 @@ export class OrdersComponent implements OnInit {
   Math = Math;
 
   // Date range filter
-  dateRangeOptions = [
+  dateRangeOptions: DateRangeOption[] = [
     { label: '7 Days', value: 7 },
     { label: '30 Days', value: 30 },
     { label: '90 Days', value: 90 },
@@ -228,16 +230,9 @@ export class OrdersComponent implements OnInit {
   }
 
   // Date range methods
-  onDateRangeChange(days: number): void {
-    this.selectedDaysBack = days;
+  onDateRangeChange(days: string | number): void {
+    this.selectedDaysBack = days as number;
     this.loadData();
-  }
-
-  getDateRangeButtonClass(days: number): string {
-    if (this.selectedDaysBack === days) {
-      return 'bg-indigo-600 text-white';
-    }
-    return 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50';
   }
 
   // Status filter methods
@@ -497,5 +492,58 @@ export class OrdersComponent implements OnInit {
       const status = filterId.split(':')[1];
       this.removeStatusFilter(status);
     }
+  }
+
+  getStatusIconPath(status: string): string {
+    switch (status) {
+      case 'pending': return 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z';
+      case 'processing': return 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15';
+      case 'shipped': return 'M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0';
+      case 'delivered': return 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z';
+      case 'cancelled': return 'M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z';
+      default: return '';
+    }
+  }
+
+  getStatusBgColor(status: string): string {
+    switch (status) {
+      case 'pending': return 'bg-yellow-50';
+      case 'processing': return 'bg-blue-50';
+      case 'shipped': return 'bg-purple-50';
+      case 'delivered': return 'bg-green-50';
+      case 'cancelled': return 'bg-red-50';
+      default: return 'bg-gray-50';
+    }
+  }
+
+  getStatusRingClass(status: string): string {
+    if (!this.selectedStatuses().has(status)) return '';
+    switch (status) {
+      case 'pending': return 'ring-2 ring-offset-2 ring-yellow-400';
+      case 'processing': return 'ring-2 ring-offset-2 ring-blue-400';
+      case 'shipped': return 'ring-2 ring-offset-2 ring-purple-400';
+      case 'delivered': return 'ring-2 ring-offset-2 ring-green-400';
+      case 'cancelled': return 'ring-2 ring-offset-2 ring-red-400';
+      default: return '';
+    }
+  }
+
+  getStatusIconColor(status: string): string {
+    switch (status) {
+      case 'pending': return 'text-yellow-600';
+      case 'processing': return 'text-blue-600';
+      case 'shipped': return 'text-purple-600';
+      case 'delivered': return 'text-green-600';
+      case 'cancelled': return 'text-red-600';
+      default: return 'text-gray-600';
+    }
+  }
+
+  capitalizeStatus(status: string): string {
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+
+  formatCurrency(value: number): string {
+    return '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 }
