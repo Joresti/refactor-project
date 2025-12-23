@@ -1,0 +1,271 @@
+<!-- Navigation Bar -->
+<nav class="bg-white border-b border-gray-200 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between h-16">
+      <div class="flex items-center">
+        <span class="text-xl font-bold text-gray-900">MerchantHub</span>
+        <div class="ml-10 flex items-center space-x-4">
+          <a routerLink="/dashboard"
+             class="px-3 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+            Dashboard
+          </a>
+          <a routerLink="/orders"
+             class="px-3 py-2 rounded-md text-sm font-medium text-indigo-600 bg-indigo-50">
+            Orders
+          </a>
+          <a routerLink="/customers"
+             class="px-3 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+            Customers
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="min-h-screen bg-gray-50 py-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Page Header -->
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-gray-900">Orders</h1>
+      <p class="mt-2 text-gray-600">Manage and track all customer orders</p>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="mb-6 bg-white rounded-lg shadow p-4">
+      <div class="flex items-center gap-4 flex-wrap">
+        <span class="text-sm font-medium text-gray-700">Time Period:</span>
+        <div class="flex gap-2">
+          @for (option of dateRangeOptions; track option.value) {
+            <button
+              (click)="onDateRangeChange(option.value)"
+              [class]="getDateRangeButtonClass(option.value)"
+              class="px-4 py-2 rounded-lg text-sm font-medium transition-all">
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filters Indicator -->
+    @if (selectedStatuses.size > 0 || searchQuery) {
+      <div class="mb-6 flex items-center gap-4 flex-wrap">
+        @if (selectedStatuses.size > 0) {
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm text-gray-500">Status:</span>
+            @for (status of selectedStatuses; track status) {
+              <div class="bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1 flex items-center gap-2">
+                <span class="text-sm text-indigo-700 font-medium capitalize">{{ status }}</span>
+                <button
+                  (click)="removeStatusFilter(status)"
+                  class="text-indigo-400 hover:text-indigo-600 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+            }
+            @if (selectedStatuses.size >= 2) {
+              <button
+                (click)="clearAllStatusFilters()"
+                class="text-sm text-gray-500 hover:text-gray-700 underline">
+                Clear All
+              </button>
+            }
+          </div>
+        }
+        @if (searchQuery) {
+          <div class="bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1 flex items-center gap-2">
+            <span class="text-sm text-emerald-700 font-medium">Search: "{{ searchQuery }}"</span>
+            <button
+              (click)="clearSearch()"
+              class="text-emerald-400 hover:text-emerald-600 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        }
+        @if (selectedStatuses.size > 0 || searchQuery) {
+          <button
+            (click)="clearAllFilters()"
+            class="ml-auto text-sm text-red-500 hover:text-red-700 font-medium">
+            Clear All Filters
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Status KPI Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+      @for (status of allStatuses; track status) {
+        <div
+          (click)="onStatusCardClick(status)"
+          [class]="getStatusCardClass(status)"
+          class="rounded-lg shadow p-4 cursor-pointer transition-all hover:shadow-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium capitalize" [class]="getStatusTextClass(status)">{{ status }}</p>
+              <p class="text-2xl font-bold mt-1" [class]="getStatusCountClass(status)">{{ getStatusCount(status) }}</p>
+            </div>
+            <div [class]="getStatusIconBgClass(status)" class="p-2 rounded-full">
+              @switch (status) {
+                @case ('pending') {
+                  <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                }
+                @case ('processing') {
+                  <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                  </svg>
+                }
+                @case ('shipped') {
+                  <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
+                  </svg>
+                }
+                @case ('delivered') {
+                  <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                }
+                @case ('cancelled') {
+                  <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                }
+              }
+            </div>
+          </div>
+          <div class="mt-2">
+            <span class="text-xs" [class]="getStatusPercentClass(status)">
+              {{ getStatusPercentage(status) }}% of total
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+      <!-- Status Distribution Chart -->
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Order Status Distribution</h3>
+        <div class="space-y-3">
+          @for (status of allStatuses; track status) {
+            <div class="flex items-center gap-3">
+              <span class="w-24 text-sm text-gray-600 capitalize">{{ status }}</span>
+              <div class="flex-1 h-8 bg-gray-100 rounded-full overflow-hidden">
+                <div
+                  [class]="getStatusBarColorClass(status)"
+                  class="h-full rounded-full transition-all duration-500"
+                  [style.width.%]="getStatusPercentage(status)">
+                </div>
+              </div>
+              <span class="w-12 text-sm font-medium text-gray-900 text-right">{{ getStatusCount(status) }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Daily Order Volume Chart -->
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Daily Order Volume</h3>
+        <div class="h-48 flex items-end gap-1">
+          @for (day of dailyVolume; track day.date; let i = $index) {
+            @if (i % Math.ceil(dailyVolume.length / 30) === 0) {
+              <div class="flex-1 flex flex-col items-center group relative">
+                <div
+                  class="w-full bg-indigo-500 rounded-t transition-all hover:bg-indigo-600"
+                  [style.height.px]="getBarHeight(day.count)">
+                </div>
+                <div class="absolute bottom-full mb-2 hidden group-hover:block bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap z-10">
+                  {{ day.date }}: {{ day.count }} orders
+                </div>
+              </div>
+            }
+          }
+        </div>
+        <div class="flex justify-between mt-2 text-xs text-gray-500">
+          <span>{{ getStartDate() }}</span>
+          <span>{{ getEndDate() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="mb-8">
+      <app-data-table
+        tableId="orders"
+        [columns]="orderColumns"
+        [data]="tableOrders"
+        [loading]="false"
+        [sortable]="true"
+        [initialSortColumn]="'createdAt'"
+        [initialSortDirection]="'desc'"
+        [searchable]="true"
+        [searchPlaceholder]="'Search orders...'"
+        [searchFields]="['orderNumber', 'customerName', 'customerEmail']"
+        [expandable]="true"
+        [expansionMode]="'inline'"
+        [rowClickable]="true"
+        [rowClickAction]="'expand'"
+        [showAvatar]="true"
+        [avatarField]="'customerName'"
+        [secondaryTextField]="'customerEmail'"
+        [statusField]="'status'"
+        [statusType]="'order-status'"
+        [paginated]="true"
+        [pageSize]="10"
+        (searchChange)="onTableSearchChange($event)"
+        (sortChange)="onTableSortChange($event)"
+        emptyMessage="No orders found"
+      />
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Total Revenue</p>
+            <p class="text-2xl font-bold text-gray-900">{{ totalRevenue | currency }}</p>
+          </div>
+          <div class="p-3 bg-green-100 rounded-full">
+            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Average Order Value</p>
+            <p class="text-2xl font-bold text-gray-900">{{ averageOrderValue | currency }}</p>
+          </div>
+          <div class="p-3 bg-blue-100 rounded-full">
+            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Fulfillment Rate</p>
+            <p class="text-2xl font-bold text-gray-900">{{ fulfillmentRate | number:'1.1-1' }}%</p>
+          </div>
+          <div class="p-3 bg-purple-100 rounded-full">
+            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

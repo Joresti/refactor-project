@@ -1,0 +1,517 @@
+<div class="min-h-screen bg-gray-50">
+  <!-- Navigation Bar -->
+  <nav class="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16">
+        <div class="flex items-center">
+          <span class="text-xl font-bold text-gray-900">MerchantHub</span>
+          <div class="ml-10 flex items-center space-x-4">
+            <a routerLink="/dashboard"
+               class="px-3 py-2 rounded-md text-sm font-medium text-indigo-600 bg-indigo-50">
+              Dashboard
+            </a>
+            <a routerLink="/orders"
+               class="px-3 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+              Orders
+            </a>
+            <a routerLink="/customers"
+               class="px-3 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+              Customers
+            </a>
+          </div>
+        </div>
+        <div class="flex items-center">
+          @if (store) {
+            <div class="text-gray-600 font-medium">{{ store.name }}</div>
+          } @else {
+            <div class="text-gray-400 animate-pulse">Loading...</div>
+          }
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="p-6 max-w-7xl mx-auto">
+    <!-- Date Range Filter -->
+    <div class="flex gap-2 mb-6">
+      @for (range of dateRanges; track range.value) {
+        <button
+          (click)="onDateRangeChange(range.value)"
+          [class]="selectedRange === range.value ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'"
+          class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+          {{ range.label }}
+        </button>
+      }
+    </div>
+
+    <!-- Filter Indicators -->
+    @if (selectedCategories.size > 0 || selectedProductId) {
+      <div class="mb-6 flex items-center gap-4 flex-wrap">
+        @if (selectedCategories.size > 0) {
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm text-gray-500">Categories:</span>
+            @for (categoryId of selectedCategories; track categoryId) {
+              <div class="bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1 flex items-center gap-2">
+                <span class="text-sm text-indigo-700 font-medium">{{ getCategoryName(categoryId) }}</span>
+                <button
+                  (click)="removeCategoryFilter(categoryId)"
+                  class="text-indigo-400 hover:text-indigo-600 transition-colors"
+                  title="Remove category filter">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (selectedProductId) {
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-gray-500">Product:</span>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1 flex items-center gap-2">
+              <span class="text-sm text-emerald-700 font-medium truncate max-w-[200px]" [title]="getSelectedProductName()">{{ getSelectedProductName() }}</span>
+              <button
+                (click)="clearProductFilter()"
+                class="text-emerald-400 hover:text-emerald-600 transition-colors"
+                title="Clear product filter">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (selectedCategories.size > 1 || (selectedCategories.size > 0 && selectedProductId)) {
+          <button
+            (click)="clearAllFilters()"
+            class="text-sm text-gray-500 hover:text-gray-700 underline">
+            Clear All
+          </button>
+        }
+      </div>
+    }
+
+    <!-- KPI Cards Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+      @if (isLoading) {
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm animate-pulse">
+            <div class="h-4 bg-gray-200 rounded w-1/2 mb-3"></div>
+            <div class="h-8 bg-gray-200 rounded w-3/4 mb-2"></div>
+            <div class="h-4 bg-gray-200 rounded w-1/3"></div>
+          </div>
+        }
+      } @else {
+        <!-- Revenue Card -->
+        <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-medium text-gray-500 uppercase tracking-wide">Revenue</div>
+            <div class="p-2 bg-indigo-50 rounded-lg">
+              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-semibold text-gray-900 font-mono">
+              @if (totalRevenue >= 1000000) {
+                {{ '$' + (totalRevenue / 1000000).toFixed(1) + 'M' }}
+              } @else if (totalRevenue >= 1000) {
+                {{ '$' + (totalRevenue / 1000).toFixed(1) + 'K' }}
+              } @else {
+                {{ '$' + totalRevenue.toFixed(2) }}
+              }
+            </div>
+            @if (revenueChange !== null) {
+              <div class="flex items-center mt-2 text-sm">
+                @if (revenueChange >= 0) {
+                  <span class="text-emerald-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                    </svg>
+                    {{ '+' + revenueChange.toFixed(1) + '%' }}
+                  </span>
+                } @else {
+                  <span class="text-red-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                    {{ revenueChange.toFixed(1) + '%' }}
+                  </span>
+                }
+                <span class="text-gray-400 ml-2">vs last period</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Orders Card -->
+        <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-medium text-gray-500 uppercase tracking-wide">Orders</div>
+            <div class="p-2 bg-blue-50 rounded-lg">
+              <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-semibold text-gray-900 font-mono">
+              @if (totalOrders >= 1000000) {
+                {{ (totalOrders / 1000000).toFixed(1) + 'M' }}
+              } @else if (totalOrders >= 1000) {
+                {{ (totalOrders / 1000).toFixed(1) + 'K' }}
+              } @else {
+                {{ totalOrders.toLocaleString() }}
+              }
+            </div>
+            @if (ordersChange !== null) {
+              <div class="flex items-center mt-2 text-sm">
+                @if (ordersChange >= 0) {
+                  <span class="text-emerald-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                    </svg>
+                    {{ '+' + ordersChange.toFixed(1) + '%' }}
+                  </span>
+                } @else {
+                  <span class="text-red-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                    {{ ordersChange.toFixed(1) + '%' }}
+                  </span>
+                }
+                <span class="text-gray-400 ml-2">vs last period</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Customers Card -->
+        <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-medium text-gray-500 uppercase tracking-wide">Customers</div>
+            <div class="p-2 bg-emerald-50 rounded-lg">
+              <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-semibold text-gray-900 font-mono">
+              @if (uniqueCustomers >= 1000000) {
+                {{ (uniqueCustomers / 1000000).toFixed(1) + 'M' }}
+              } @else if (uniqueCustomers >= 1000) {
+                {{ (uniqueCustomers / 1000).toFixed(1) + 'K' }}
+              } @else {
+                {{ uniqueCustomers.toLocaleString() }}
+              }
+            </div>
+            @if (customersChange !== null) {
+              <div class="flex items-center mt-2 text-sm">
+                @if (customersChange >= 0) {
+                  <span class="text-emerald-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                    </svg>
+                    {{ '+' + customersChange.toFixed(1) + '%' }}
+                  </span>
+                } @else {
+                  <span class="text-red-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                    {{ customersChange.toFixed(1) + '%' }}
+                  </span>
+                }
+                <span class="text-gray-400 ml-2">vs last period</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Average Order Value Card -->
+        <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-medium text-gray-500 uppercase tracking-wide">Avg Order</div>
+            <div class="p-2 bg-amber-50 rounded-lg">
+              <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-semibold text-gray-900 font-mono">
+              @if (averageOrderValue >= 1000) {
+                {{ '$' + (averageOrderValue / 1000).toFixed(2) + 'K' }}
+              } @else {
+                {{ '$' + averageOrderValue.toFixed(2) }}
+              }
+            </div>
+            @if (aovChange !== null) {
+              <div class="flex items-center mt-2 text-sm">
+                @if (aovChange >= 0) {
+                  <span class="text-emerald-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                    </svg>
+                    {{ '+' + aovChange.toFixed(1) + '%' }}
+                  </span>
+                } @else {
+                  <span class="text-red-600 flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                    {{ aovChange.toFixed(1) + '%' }}
+                  </span>
+                }
+                <span class="text-gray-400 ml-2">vs last period</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Products and Category Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <!-- Top Products Table -->
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">Top Products</h2>
+            @if (!isLoadingProducts && topProducts.length > 0) {
+              <span class="text-sm text-gray-500">{{ topProducts.length }} products</span>
+            }
+          </div>
+        </div>
+        <app-data-table
+          tableId="products"
+          [columns]="productColumns"
+          [data]="rankedProducts"
+          [loading]="isLoadingProducts"
+          [sortable]="true"
+          [initialSortColumn]="'revenue'"
+          [initialSortDirection]="'desc'"
+          [expandable]="true"
+          [expansionMode]="'inline'"
+          [rowClickable]="true"
+          [rowClickAction]="'expand'"
+          [statusType]="'product-badge'"
+          [statusField]="'quantity'"
+          (sortChange)="onProductTableSort($event)"
+          (rowClick)="onProductTableRowClick($event)"
+          emptyMessage="No product data available"
+        />
+      </div>
+
+      <!-- Sales by Category Chart -->
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">Sales by Category</h2>
+            @if (!isLoadingCategories && salesByCategory.length > 0) {
+              <span class="text-sm text-gray-500">{{ salesByCategory.length }} categories</span>
+            }
+          </div>
+        </div>
+        <div class="p-6">
+          @if (isLoadingCategories) {
+            <div class="space-y-4">
+              @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+                <div class="animate-pulse">
+                  <div class="flex items-center justify-between mb-1">
+                    <div class="h-4 bg-gray-200 rounded w-24"></div>
+                    <div class="h-4 bg-gray-200 rounded w-16"></div>
+                  </div>
+                  <div class="h-3 bg-gray-200 rounded w-full"></div>
+                </div>
+              }
+            </div>
+          } @else {
+            @if (salesByCategory.length === 0) {
+              <div class="text-center py-12">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">No category data</h3>
+                <p class="mt-1 text-sm text-gray-500">No category sales data available yet.</p>
+              </div>
+            } @else {
+              <div class="space-y-4">
+                @for (category of salesByCategory; track category.id; let i = $index) {
+                  <div
+                    class="group cursor-pointer"
+                    (click)="onCategoryClick(category.id)"
+                    [class.opacity-60]="(selectedCategories.size > 0 && !selectedCategories.has(category.id) && !selectedProductId) || (selectedProductId && getSelectedProductCategoryId() !== category.id)">
+                    <div class="flex items-center justify-between mb-1">
+                      <div class="flex items-center">
+                        @if (i === 0) {
+                          <span class="mr-2 text-amber-500">🥇</span>
+                        } @else if (i === 1) {
+                          <span class="mr-2 text-gray-400">🥈</span>
+                        } @else if (i === 2) {
+                          <span class="mr-2 text-orange-400">🥉</span>
+                        }
+                        <span class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors"
+                          [class.text-indigo-700]="selectedCategories.has(category.id) && !selectedProductId"
+                          [class.text-emerald-700]="selectedProductId && getSelectedProductCategoryId() === category.id"
+                          [class.font-semibold]="selectedCategories.has(category.id) || (selectedProductId && getSelectedProductCategoryId() === category.id)">
+                          {{ category.name }}
+                        </span>
+                        @if (selectedCategories.has(category.id) && !selectedProductId) {
+                          <span class="ml-2 text-xs text-indigo-500">(selected)</span>
+                        }
+                        @if (selectedProductId && getSelectedProductCategoryId() === category.id) {
+                          <span class="ml-2 text-xs text-emerald-500">(product's category)</span>
+                        }
+                      </div>
+                      <span class="text-sm font-mono text-gray-600">
+                        @if (category.revenue >= 100000) {
+                          {{ '$' + (category.revenue / 1000).toFixed(0) + 'K' }}
+                        } @else if (category.revenue >= 10000) {
+                          {{ '$' + (category.revenue / 1000).toFixed(1) + 'K' }}
+                        } @else if (category.revenue >= 1000) {
+                          {{ '$' + (category.revenue / 1000).toFixed(2) + 'K' }}
+                        } @else {
+                          {{ '$' + category.revenue.toFixed(2) }}
+                        }
+                      </span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                      @if (maxCategoryRevenue > 0) {
+                        <div
+                          class="h-2.5 rounded-full transition-all duration-500 ease-out"
+                          [class]="getCategoryBarClass(category, i)"
+                          [style.width.%]="(category.revenue / maxCategoryRevenue) * 100">
+                        </div>
+                      }
+                    </div>
+                    @if (i < 3) {
+                      <div class="mt-1 text-xs text-gray-500">
+                        @if (totalCategoryRevenue > 0) {
+                          {{ ((category.revenue / totalCategoryRevenue) * 100).toFixed(1) }}% of total sales
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer LTV Distribution Chart -->
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+      <div class="px-6 py-4 border-b border-gray-200">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-900">Customer Lifetime Value Distribution</h2>
+            <p class="text-sm text-gray-500 mt-1">Distribution of customers by their total spending</p>
+          </div>
+          @if (!isLoadingLTV && ltvDistribution.length > 0) {
+            <div class="text-right">
+              <div class="text-sm text-gray-500">Total Customers</div>
+              <div class="text-lg font-semibold text-gray-900">
+                {{ getTotalLTVCustomers().toLocaleString() }}
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="p-6">
+        @if (isLoadingLTV) {
+          <div class="animate-pulse">
+            <div class="flex items-end justify-between h-48 gap-4 mb-4">
+              @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+                <div class="flex-1 bg-gray-200 rounded-t" [style.height.%]="20 + (i * 10)"></div>
+              }
+            </div>
+            <div class="flex justify-between">
+              @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+                <div class="h-4 bg-gray-200 rounded w-16"></div>
+              }
+            </div>
+          </div>
+        } @else {
+          @if (ltvDistribution.length === 0) {
+            <div class="text-center py-12">
+              <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              <h3 class="mt-2 text-sm font-medium text-gray-900">No LTV data</h3>
+              <p class="mt-1 text-sm text-gray-500">No customer lifetime value data available yet.</p>
+            </div>
+          } @else {
+            <div class="flex items-end justify-between h-48 gap-2 md:gap-4 mb-4">
+              @for (bucket of ltvDistribution; track bucket.range; let i = $index) {
+                <div class="flex-1 flex flex-col items-center group relative">
+                  @if (maxLTVCount > 0) {
+                    <div
+                      class="w-full rounded-t transition-all duration-300 group-hover:opacity-80 cursor-pointer"
+                      [class]="getLTVBarColor(i)"
+                      [style.height.%]="(bucket.count / maxLTVCount) * 100"
+                      [style.min-height.px]="bucket.count > 0 ? 8 : 0">
+                    </div>
+                    <!-- Tooltip -->
+                    <div class="absolute bottom-full mb-2 hidden group-hover:block bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10">
+                      {{ bucket.count.toLocaleString() }} customers
+                      <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            <div class="flex justify-between gap-2 md:gap-4">
+              @for (bucket of ltvDistribution; track bucket.range; let i = $index) {
+                <div class="flex-1 text-center">
+                  <div class="text-xs md:text-sm font-medium text-gray-900">{{ bucket.range }}</div>
+                  <div class="text-xs text-gray-500 mt-1">
+                    @if (getTotalLTVCustomers() > 0) {
+                      {{ ((bucket.count / getTotalLTVCustomers()) * 100).toFixed(0) }}%
+                    } @else {
+                      0%
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            <!-- Summary Stats -->
+            <div class="mt-6 pt-6 border-t border-gray-200">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                @for (bucket of ltvDistribution; track bucket.range; let i = $index) {
+                  @if (i < 4) {
+                    <div class="text-center">
+                      <div class="text-2xl font-semibold text-gray-900">{{ bucket.count.toLocaleString() }}</div>
+                      <div class="text-xs text-gray-500">{{ bucket.range }}</div>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-8 py-4 border-t border-gray-200">
+      <div class="flex items-center justify-between text-sm text-gray-500">
+        <div class="flex items-center">
+          <span class="text-lg mr-2">🏪</span>
+          <span>MerchantHub Dashboard</span>
+        </div>
+        <div>
+          @if (store) {
+            <span>{{ store.name }} • {{ store.currency }}</span>
+          }
+        </div>
+      </div>
+    </footer>
+  </main>
+</div>
