@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AnalyticsService } from '../core/services/analytics.service';
@@ -6,11 +6,12 @@ import { MockDataService } from '../core/services/mock-data.service';
 import { Order } from '../core/models/order.model';
 import { DataTableComponent, ColumnConfig } from '../shared/components/data-table/data-table.component';
 import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
+import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/active-filters/active-filters.component';
 
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent],
   templateUrl: './orders.component.html',
   styles: [`
     .rotate-90 {
@@ -37,10 +38,45 @@ export class OrdersComponent implements OnInit {
   // Status filter
   allStatuses: ('pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled')[] =
     ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
-  selectedStatuses: Set<string> = new Set();
+  selectedStatuses = signal<Set<string>>(new Set());
 
   // Search
-  searchQuery: string = '';
+  searchQuery = signal<string>('');
+
+  // Computed active filters - only recalculates when dependencies change
+  activeFilters = computed<ActiveFilter[]>(() => {
+    const filters: ActiveFilter[] = [];
+
+    for (const status of this.selectedStatuses()) {
+      filters.push({
+        id: `status:${status}`,
+        label: status.charAt(0).toUpperCase() + status.slice(1),
+        bgColor: 'bg-indigo-50',
+        borderColor: 'border-indigo-200',
+        textColor: 'text-indigo-700',
+        buttonColor: 'text-indigo-400 hover:text-indigo-600'
+      });
+    }
+
+    const query = this.searchQuery();
+    if (query) {
+      filters.push({
+        id: 'search',
+        label: `Search: "${query}"`,
+        bgColor: 'bg-emerald-50',
+        borderColor: 'border-emerald-200',
+        textColor: 'text-emerald-700',
+        buttonColor: 'text-emerald-400 hover:text-emerald-600'
+      });
+    }
+
+    return filters;
+  });
+
+  // Computed hasActiveFilters - derived from signals
+  hasActiveFilters = computed(() => {
+    return this.selectedStatuses().size > 0 || !!this.searchQuery();
+  });
 
   // Sorting
   sortColumn: string = 'createdAt';
@@ -103,13 +139,15 @@ export class OrdersComponent implements OnInit {
     }
 
     // Apply status filter
-    if (this.selectedStatuses.size > 0) {
-      orders = orders.filter(o => this.selectedStatuses.has(o.status));
+    const statuses = this.selectedStatuses();
+    if (statuses.size > 0) {
+      orders = orders.filter(o => statuses.has(o.status));
     }
 
     // Apply search filter
-    if (this.searchQuery.trim()) {
-      const query = this.searchQuery.toLowerCase().trim();
+    const searchTerm = this.searchQuery();
+    if (searchTerm.trim()) {
+      const query = searchTerm.toLowerCase().trim();
       orders = orders.filter(o =>
         o.id.toLowerCase().includes(query) ||
         this.getCustomerName(o.customerId).toLowerCase().includes(query) ||
@@ -158,7 +196,7 @@ export class OrdersComponent implements OnInit {
   }
 
   onTableSearchChange(query: string): void {
-    this.searchQuery = query;
+    this.searchQuery.set(query);
     this.applyFilters();
     this.calculateSummaryStats();
   }
@@ -204,40 +242,44 @@ export class OrdersComponent implements OnInit {
 
   // Status filter methods
   onStatusCardClick(status: string): void {
-    if (this.selectedStatuses.has(status)) {
-      this.selectedStatuses.delete(status);
-    } else {
-      this.selectedStatuses.add(status);
-    }
-    this.selectedStatuses = new Set(this.selectedStatuses);
+    this.selectedStatuses.update(current => {
+      const next = new Set(current);
+      if (next.has(status)) {
+        next.delete(status);
+      } else {
+        next.add(status);
+      }
+      return next;
+    });
     this.applyFilters();
     this.calculateSummaryStats();
   }
 
   removeStatusFilter(status: string): void {
-    this.selectedStatuses.delete(status);
-    this.selectedStatuses = new Set(this.selectedStatuses);
+    this.selectedStatuses.update(current => {
+      const next = new Set(current);
+      next.delete(status);
+      return next;
+    });
     this.applyFilters();
     this.calculateSummaryStats();
   }
 
   clearAllStatusFilters(): void {
-    this.selectedStatuses.clear();
-    this.selectedStatuses = new Set(this.selectedStatuses);
+    this.selectedStatuses.set(new Set());
     this.applyFilters();
     this.calculateSummaryStats();
   }
 
   clearSearch(): void {
-    this.searchQuery = '';
+    this.searchQuery.set('');
     this.applyFilters();
     this.calculateSummaryStats();
   }
 
   clearAllFilters(): void {
-    this.selectedStatuses.clear();
-    this.selectedStatuses = new Set(this.selectedStatuses);
-    this.searchQuery = '';
+    this.selectedStatuses.set(new Set());
+    this.searchQuery.set('');
     this.applyFilters();
     this.calculateSummaryStats();
   }
@@ -254,7 +296,7 @@ export class OrdersComponent implements OnInit {
 
   // Status card styling
   getStatusCardClass(status: string): string {
-    const isSelected = this.selectedStatuses.has(status);
+    const isSelected = this.selectedStatuses().has(status);
     const baseClass = isSelected ? 'ring-2 ring-offset-2' : '';
 
     switch (status) {
@@ -446,5 +488,14 @@ export class OrdersComponent implements OnInit {
   getEndDate(): string {
     if (this.dailyVolume.length === 0) return '';
     return this.formatDate(this.dailyVolume[this.dailyVolume.length - 1].date);
+  }
+
+  onRemoveFilter(filterId: string): void {
+    if (filterId === 'search') {
+      this.clearSearch();
+    } else if (filterId.startsWith('status:')) {
+      const status = filterId.split(':')[1];
+      this.removeStatusFilter(status);
+    }
   }
 }

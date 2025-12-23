@@ -15,51 +15,13 @@
     </div>
 
     <!-- Filter Indicators -->
-    @if (selectedCategories.size > 0 || selectedProductId) {
-      <div class="mb-6 flex items-center gap-4 flex-wrap">
-        @if (selectedCategories.size > 0) {
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm text-gray-500">Categories:</span>
-            @for (categoryId of selectedCategories; track categoryId) {
-              <div class="bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1 flex items-center gap-2">
-                <span class="text-sm text-indigo-700 font-medium">{{ getCategoryName(categoryId) }}</span>
-                <button
-                  (click)="removeCategoryFilter(categoryId)"
-                  class="text-indigo-400 hover:text-indigo-600 transition-colors"
-                  title="Remove category filter">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
-              </div>
-            }
-          </div>
-        }
-
-        @if (selectedProductId) {
-          <div class="flex items-center gap-2">
-            <span class="text-sm text-gray-500">Product:</span>
-            <div class="bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1 flex items-center gap-2">
-              <span class="text-sm text-emerald-700 font-medium truncate max-w-[200px]" [title]="getSelectedProductName()">{{ getSelectedProductName() }}</span>
-              <button
-                (click)="clearProductFilter()"
-                class="text-emerald-400 hover:text-emerald-600 transition-colors"
-                title="Clear product filter">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-        }
-
-        @if (selectedCategories.size > 1 || (selectedCategories.size > 0 && selectedProductId)) {
-          <button
-            (click)="clearAllFilters()"
-            class="text-sm text-gray-500 hover:text-gray-700 underline">
-            Clear All
-          </button>
-        }
+    @if (hasActiveFilters()) {
+      <div class="mb-6">
+        <app-active-filters
+          [filters]="activeFilters()"
+          filterLabel="Filtering by"
+          (removeFilter)="onRemoveFilter($event)"
+          (clearAll)="clearAllFilters()" />
       </div>
     }
 
@@ -316,7 +278,7 @@
                   <div
                     class="group cursor-pointer"
                     (click)="onCategoryClick(category.id)"
-                    [class.opacity-60]="(selectedCategories.size > 0 && !selectedCategories.has(category.id) && !selectedProductId) || (selectedProductId && getSelectedProductCategoryId() !== category.id)">
+                    [class.opacity-60]="(selectedCategories().size > 0 && !selectedCategories().has(category.id) && !selectedProductId()) || (selectedProductId() && getSelectedProductCategoryId() !== category.id)">
                     <div class="flex items-center justify-between mb-1">
                       <div class="flex items-center">
                         @if (i === 0) {
@@ -327,15 +289,15 @@
                           <span class="mr-2 text-orange-400">🥉</span>
                         }
                         <span class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors"
-                          [class.text-indigo-700]="selectedCategories.has(category.id) && !selectedProductId"
-                          [class.text-emerald-700]="selectedProductId && getSelectedProductCategoryId() === category.id"
-                          [class.font-semibold]="selectedCategories.has(category.id) || (selectedProductId && getSelectedProductCategoryId() === category.id)">
+                          [class.text-indigo-700]="selectedCategories().has(category.id) && !selectedProductId()"
+                          [class.text-emerald-700]="selectedProductId() && getSelectedProductCategoryId() === category.id"
+                          [class.font-semibold]="selectedCategories().has(category.id) || (selectedProductId() && getSelectedProductCategoryId() === category.id)">
                           {{ category.name }}
                         </span>
-                        @if (selectedCategories.has(category.id) && !selectedProductId) {
+                        @if (selectedCategories().has(category.id) && !selectedProductId()) {
                           <span class="ml-2 text-xs text-indigo-500">(selected)</span>
                         }
-                        @if (selectedProductId && getSelectedProductCategoryId() === category.id) {
+                        @if (selectedProductId() && getSelectedProductCategoryId() === category.id) {
                           <span class="ml-2 text-xs text-emerald-500">(product's category)</span>
                         }
                       </div>

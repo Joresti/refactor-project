@@ -26,51 +26,13 @@
     </div>
 
     <!-- Active Filters Indicator -->
-    @if (selectedStatuses.size > 0 || searchQuery) {
-      <div class="mb-6 flex items-center gap-4 flex-wrap">
-        @if (selectedStatuses.size > 0) {
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm text-gray-500">Status:</span>
-            @for (status of selectedStatuses; track status) {
-              <div class="bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1 flex items-center gap-2">
-                <span class="text-sm text-indigo-700 font-medium capitalize">{{ status }}</span>
-                <button
-                  (click)="removeStatusFilter(status)"
-                  class="text-indigo-400 hover:text-indigo-600 transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-            }
-            @if (selectedStatuses.size >= 2) {
-              <button
-                (click)="clearAllStatusFilters()"
-                class="text-sm text-gray-500 hover:text-gray-700 underline">
-                Clear All
-              </button>
-            }
-          </div>
-        }
-        @if (searchQuery) {
-          <div class="bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1 flex items-center gap-2">
-            <span class="text-sm text-emerald-700 font-medium">Search: "{{ searchQuery }}"</span>
-            <button
-              (click)="clearSearch()"
-              class="text-emerald-400 hover:text-emerald-600 transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-        }
-        @if (selectedStatuses.size > 0 || searchQuery) {
-          <button
-            (click)="clearAllFilters()"
-            class="ml-auto text-sm text-red-500 hover:text-red-700 font-medium">
-            Clear All Filters
-          </button>
-        }
+    @if (hasActiveFilters()) {
+      <div class="mb-6">
+        <app-active-filters
+          [filters]="activeFilters()"
+          filterLabel="Filtering by"
+          (removeFilter)="onRemoveFilter($event)"
+          (clearAll)="clearAllFilters()" />
       </div>
     }
 

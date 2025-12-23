@@ -35,6 +35,26 @@
   // Avoid
   @Output() selectionChange = new EventEmitter<Item[]>();
   ```
+- **Use signals for component state**: Prefer `signal()` over plain class properties for reactive state that affects the template.
+  ```typescript
+  // Preferred - reactive, works with computed()
+  selectedItems = signal<Set<string>>(new Set());
+
+  // Avoid - requires manual change detection, can't use computed()
+  selectedItems: Set<string> = new Set();
+  ```
+- **Use computed() for derived values**: Never call methods from templates for derived data. Use `computed()` signals instead.
+  ```typescript
+  // Preferred - only recalculates when dependencies change
+  activeFilters = computed(() => {
+    return Array.from(this.selectedItems()).map(item => ({ id: item }));
+  });
+  // Template: [filters]="activeFilters()"
+
+  // Avoid - runs on every change detection cycle
+  getActiveFilters() { return [...]; }
+  // Template: [filters]="getActiveFilters()"
+  ```
 
 # Project Guidelines
 

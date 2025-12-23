@@ -1,15 +1,16 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomerAnalyticsService } from '../core/services/customer-analytics.service';
 import { CustomerRow } from '../core/models/customer-row.model';
 import { DataTableComponent, ColumnConfig, BulkAction } from '../shared/components/data-table/data-table.component';
 import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
+import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/active-filters/active-filters.component';
 
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent],
   template: `
 <app-nav-bar />
 
@@ -102,30 +103,13 @@ import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component'
     </div>
 
     <!-- Segment Filters -->
-    @if (selectedSegments.size > 0) {
-      <div class="mb-6 flex items-center gap-4 flex-wrap">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-sm text-gray-500">Segment:</span>
-          @for (segment of selectedSegments; track segment) {
-            <div class="bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1 flex items-center gap-2">
-              <span class="text-sm text-indigo-700 font-medium capitalize">{{ segment }}</span>
-              <button
-                (click)="onSegmentClick(segment)"
-                class="text-indigo-400 hover:text-indigo-600 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
-          }
-          @if (selectedSegments.size >= 1) {
-            <button
-              (click)="clearSegmentFilters()"
-              class="text-sm text-gray-500 hover:text-gray-700 underline">
-              Clear All
-            </button>
-          }
-        </div>
+    @if (selectedSegments().size > 0) {
+      <div class="mb-6">
+        <app-active-filters
+          [filters]="activeFilters()"
+          filterLabel="Filtering by"
+          (removeFilter)="onRemoveFilter($event)"
+          (clearAll)="clearSegmentFilters()" />
       </div>
     }
 
@@ -133,28 +117,28 @@ import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component'
     <div class="mb-6 flex gap-2 flex-wrap">
       <button
         (click)="onSegmentClick('new')"
-        [class]="selectedSegments.has('new') ? 'ring-2 ring-blue-400 ring-offset-2' : ''"
+        [class]="selectedSegments().has('new') ? 'ring-2 ring-blue-400 ring-offset-2' : ''"
         class="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition-all">
         <span class="mr-1">New</span>
         <span class="bg-blue-200 text-blue-800 px-2 py-0.5 rounded-full text-xs">{{ getSegmentCount('new') }}</span>
       </button>
       <button
         (click)="onSegmentClick('returning')"
-        [class]="selectedSegments.has('returning') ? 'ring-2 ring-emerald-400 ring-offset-2' : ''"
+        [class]="selectedSegments().has('returning') ? 'ring-2 ring-emerald-400 ring-offset-2' : ''"
         class="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition-all">
         <span class="mr-1">Returning</span>
         <span class="bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full text-xs">{{ getSegmentCount('returning') }}</span>
       </button>
       <button
         (click)="onSegmentClick('vip')"
-        [class]="selectedSegments.has('vip') ? 'ring-2 ring-purple-400 ring-offset-2' : ''"
+        [class]="selectedSegments().has('vip') ? 'ring-2 ring-purple-400 ring-offset-2' : ''"
         class="px-4 py-2 bg-purple-50 text-purple-700 rounded-lg text-sm font-medium hover:bg-purple-100 transition-all">
         <span class="mr-1">VIP</span>
         <span class="bg-purple-200 text-purple-800 px-2 py-0.5 rounded-full text-xs">{{ getSegmentCount('vip') }}</span>
       </button>
       <button
         (click)="onSegmentClick('at-risk')"
-        [class]="selectedSegments.has('at-risk') ? 'ring-2 ring-red-400 ring-offset-2' : ''"
+        [class]="selectedSegments().has('at-risk') ? 'ring-2 ring-red-400 ring-offset-2' : ''"
         class="px-4 py-2 bg-red-50 text-red-700 rounded-lg text-sm font-medium hover:bg-red-100 transition-all">
         <span class="mr-1">At-Risk</span>
         <span class="bg-red-200 text-red-800 px-2 py-0.5 rounded-full text-xs">{{ getSegmentCount('at-risk') }}</span>
@@ -290,7 +274,23 @@ export class CustomersComponent implements OnInit {
   selectedRange: '7d' | '30d' | '90d' | 'all' = '30d';
 
   // Segment filter
-  selectedSegments: Set<string> = new Set();
+  selectedSegments = signal<Set<string>>(new Set());
+
+  // Computed active filters - only recalculates when selectedSegments changes
+  activeFilters = computed<ActiveFilter[]>(() => {
+    const filters: ActiveFilter[] = [];
+    for (const segment of this.selectedSegments()) {
+      filters.push({
+        id: `segment:${segment}`,
+        label: segment.charAt(0).toUpperCase() + segment.slice(1),
+        bgColor: 'bg-indigo-50',
+        borderColor: 'border-indigo-200',
+        textColor: 'text-indigo-700',
+        buttonColor: 'text-indigo-400 hover:text-indigo-600'
+      });
+    }
+    return filters;
+  });
 
   // Loading state
   isLoading = true;
@@ -362,8 +362,9 @@ export class CustomersComponent implements OnInit {
     }
 
     // Segment filter
-    if (this.selectedSegments.size > 0) {
-      filtered = filtered.filter(c => this.selectedSegments.has(c.segment));
+    const segments = this.selectedSegments();
+    if (segments.size > 0) {
+      filtered = filtered.filter(c => segments.has(c.segment));
     }
 
     this.filteredCustomers = filtered;
@@ -396,20 +397,22 @@ export class CustomersComponent implements OnInit {
   }
 
   onSegmentClick(segment: string): void {
-    if (this.selectedSegments.has(segment)) {
-      this.selectedSegments.delete(segment);
-    } else {
-      this.selectedSegments.add(segment);
-    }
-    this.selectedSegments = new Set(this.selectedSegments);
+    this.selectedSegments.update(current => {
+      const next = new Set(current);
+      if (next.has(segment)) {
+        next.delete(segment);
+      } else {
+        next.add(segment);
+      }
+      return next;
+    });
     this.filterCustomers();
     this.calculateKPIs();
     this.calculateLTVCounts();
   }
 
   clearSegmentFilters(): void {
-    this.selectedSegments.clear();
-    this.selectedSegments = new Set(this.selectedSegments);
+    this.selectedSegments.set(new Set());
     this.filterCustomers();
     this.calculateKPIs();
     this.calculateLTVCounts();
@@ -486,5 +489,12 @@ export class CustomersComponent implements OnInit {
   getBarHeight(count: number): number {
     const maxCount = Math.max(...this.newCustomersOverTime.map(d => d.count), 1);
     return (count / maxCount) * 160;
+  }
+
+  onRemoveFilter(filterId: string): void {
+    if (filterId.startsWith('segment:')) {
+      const segment = filterId.split(':')[1];
+      this.onSegmentClick(segment);
+    }
   }
 }

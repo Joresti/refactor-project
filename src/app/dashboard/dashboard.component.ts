@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MockDataService } from '../core/services/mock-data.service';
 import { AnalyticsService } from '../core/services/analytics.service';
@@ -6,11 +6,12 @@ import { Store } from '../core/models/store.model';
 import { ProductPerformance, CategorySales, LTVBucket } from '../core/models/analytics.model';
 import { DataTableComponent, ColumnConfig } from '../shared/components/data-table/data-table.component';
 import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
+import { ActiveFiltersComponent, ActiveFilter } from '../shared/components/active-filters/active-filters.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, DataTableComponent, NavBarComponent],
+  imports: [CommonModule, DataTableComponent, NavBarComponent, ActiveFiltersComponent],
   templateUrl: './dashboard.component.html',
   styles: [`
     :host {
@@ -42,10 +43,47 @@ export class DashboardComponent implements OnInit {
   sortDirection: 'asc' | 'desc' = 'desc';
 
   // Category filter (multi-select)
-  selectedCategories: Set<string> = new Set();
+  selectedCategories = signal<Set<string>>(new Set());
 
   // Product filter
-  selectedProductId: string | null = null;
+  selectedProductId = signal<string | null>(null);
+
+  // Computed active filters - only recalculates when dependencies change
+  activeFilters = computed<ActiveFilter[]>(() => {
+    const filters: ActiveFilter[] = [];
+
+    // Add category filters
+    for (const categoryId of this.selectedCategories()) {
+      filters.push({
+        id: `category:${categoryId}`,
+        label: this.getCategoryName(categoryId),
+        bgColor: 'bg-indigo-50',
+        borderColor: 'border-indigo-200',
+        textColor: 'text-indigo-700',
+        buttonColor: 'text-indigo-400 hover:text-indigo-600'
+      });
+    }
+
+    // Add product filter
+    const productId = this.selectedProductId();
+    if (productId) {
+      filters.push({
+        id: `product:${productId}`,
+        label: this.getSelectedProductName(),
+        bgColor: 'bg-emerald-50',
+        borderColor: 'border-emerald-200',
+        textColor: 'text-emerald-700',
+        buttonColor: 'text-emerald-400 hover:text-emerald-600'
+      });
+    }
+
+    return filters;
+  });
+
+  // Computed hasActiveFilters - derived from signals
+  hasActiveFilters = computed(() => {
+    return this.selectedCategories().size > 0 || this.selectedProductId() !== null;
+  });
 
   // KPI data
   totalRevenue = 0;
@@ -142,8 +180,9 @@ export class DashboardComponent implements OnInit {
 
   loadAllData(): void {
     const daysBack = this.getDaysBack();
-    const categoryIds = this.selectedCategories.size > 0 ? this.selectedCategories : undefined;
-    const productId = this.selectedProductId || undefined;
+    const categories = this.selectedCategories();
+    const categoryIds = categories.size > 0 ? categories : undefined;
+    const productId = this.selectedProductId() || undefined;
 
     // Load KPIs first (fast) - product filter takes precedence
     this.totalRevenue = this.analytics.getTotalRevenue(daysBack, categoryIds, productId);
@@ -201,13 +240,15 @@ export class DashboardComponent implements OnInit {
   }
 
   onCategoryClick(categoryId: string): void {
-    if (this.selectedCategories.has(categoryId)) {
-      this.selectedCategories.delete(categoryId);
-    } else {
-      this.selectedCategories.add(categoryId);
-    }
-    // Trigger change detection by creating a new Set
-    this.selectedCategories = new Set(this.selectedCategories);
+    this.selectedCategories.update(current => {
+      const next = new Set(current);
+      if (next.has(categoryId)) {
+        next.delete(categoryId);
+      } else {
+        next.add(categoryId);
+      }
+      return next;
+    });
     this.isLoading = true;
     this.isLoadingProducts = true;
     this.isLoadingLTV = true;
@@ -215,8 +256,11 @@ export class DashboardComponent implements OnInit {
   }
 
   removeCategoryFilter(categoryId: string): void {
-    this.selectedCategories.delete(categoryId);
-    this.selectedCategories = new Set(this.selectedCategories);
+    this.selectedCategories.update(current => {
+      const next = new Set(current);
+      next.delete(categoryId);
+      return next;
+    });
     this.isLoading = true;
     this.isLoadingProducts = true;
     this.isLoadingLTV = true;
@@ -224,8 +268,7 @@ export class DashboardComponent implements OnInit {
   }
 
   clearAllCategoryFilters(): void {
-    this.selectedCategories.clear();
-    this.selectedCategories = new Set(this.selectedCategories);
+    this.selectedCategories.set(new Set());
     this.isLoading = true;
     this.isLoadingProducts = true;
     this.isLoadingLTV = true;
@@ -239,6 +282,7 @@ export class DashboardComponent implements OnInit {
 
   getCategoryBarClass(category: CategorySales, index: number): string {
     const productCategoryId = this.getSelectedProductCategoryId();
+    const categories = this.selectedCategories();
 
     // If a product is selected, highlight its category with emerald
     if (productCategoryId) {
@@ -248,7 +292,7 @@ export class DashboardComponent implements OnInit {
       return 'bg-indigo-200';
     }
 
-    if (this.selectedCategories.size === 0) {
+    if (categories.size === 0) {
       // No filter active - use normal gradient colors
       if (index === 0) return 'bg-indigo-600';
       if (index === 1) return 'bg-indigo-500';
@@ -256,17 +300,18 @@ export class DashboardComponent implements OnInit {
       return 'bg-indigo-300';
     }
     // Category filter active - highlight selected, fade others
-    if (this.selectedCategories.has(category.id)) {
+    if (categories.has(category.id)) {
       return 'bg-indigo-600 ring-2 ring-indigo-400 ring-offset-1';
     }
     return 'bg-indigo-200';
   }
 
   onProductClick(productId: string): void {
-    if (this.selectedProductId === productId) {
-      this.selectedProductId = null;
+    const current = this.selectedProductId();
+    if (current === productId) {
+      this.selectedProductId.set(null);
     } else {
-      this.selectedProductId = productId;
+      this.selectedProductId.set(productId);
     }
     this.isLoading = true;
     this.isLoadingLTV = true;
@@ -274,35 +319,41 @@ export class DashboardComponent implements OnInit {
   }
 
   clearProductFilter(): void {
-    this.selectedProductId = null;
+    this.selectedProductId.set(null);
     this.isLoading = true;
     this.isLoadingLTV = true;
     this.loadAllData();
   }
 
   getSelectedProductName(): string {
-    if (!this.selectedProductId) return '';
-    const product = this.mockData.products.find(p => p.id === this.selectedProductId);
+    const productId = this.selectedProductId();
+    if (!productId) return '';
+    const product = this.mockData.products.find(p => p.id === productId);
     return product?.name || 'Unknown';
   }
 
   getSelectedProductCategoryId(): string | null {
-    if (!this.selectedProductId) return null;
-    const product = this.mockData.products.find(p => p.id === this.selectedProductId);
+    const productId = this.selectedProductId();
+    if (!productId) return null;
+    const product = this.mockData.products.find(p => p.id === productId);
     return product?.categoryId || null;
   }
 
   clearAllFilters(): void {
-    this.selectedCategories.clear();
-    this.selectedCategories = new Set(this.selectedCategories);
-    this.selectedProductId = null;
+    this.selectedCategories.set(new Set());
+    this.selectedProductId.set(null);
     this.isLoading = true;
     this.isLoadingProducts = true;
     this.isLoadingLTV = true;
     this.loadAllData();
   }
 
-  hasActiveFilters(): boolean {
-    return this.selectedCategories.size > 0 || this.selectedProductId !== null;
+  onRemoveFilter(filterId: string): void {
+    const [type, id] = filterId.split(':');
+    if (type === 'category') {
+      this.removeCategoryFilter(id);
+    } else if (type === 'product') {
+      this.clearProductFilter();
+    }
   }
 }
