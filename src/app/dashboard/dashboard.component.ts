@@ -87,25 +87,54 @@ export class DashboardComponent implements OnInit {
     return this.selectedCategories().size > 0 || this.selectedProductId() !== null;
   });
 
-  // KPI data
-  totalRevenue = 0;
-  totalOrders = 0;
-  uniqueCustomers = 0;
-  averageOrderValue = 0;
-  revenueChange: number | null = null;
-  ordersChange: number | null = null;
-  customersChange: number | null = null;
-  aovChange: number | null = null;
+  // KPI data as signals
+  totalRevenue = signal(0);
+  totalOrders = signal(0);
+  uniqueCustomers = signal(0);
+  averageOrderValue = signal(0);
+  revenueChange = signal<number | null>(null);
+  ordersChange = signal<number | null>(null);
+  customersChange = signal<number | null>(null);
+  aovChange = signal<number | null>(null);
 
-  // Analytics data
-  topProducts: ProductPerformance[] = [];
-  salesByCategory: CategorySales[] = [];
-  ltvDistribution: LTVBucket[] = [];
+  // Computed formatted KPI values
+  formattedRevenue = computed(() => this.formatCurrencyValue(this.totalRevenue()));
+  formattedOrders = computed(() => this.formatNumberValue(this.totalOrders()));
+  formattedCustomers = computed(() => this.formatNumberValue(this.uniqueCustomers()));
+  formattedAOV = computed(() => this.formatCurrencyValue(this.averageOrderValue()));
+
+  // Analytics data as signals
+  topProducts = signal<ProductPerformance[]>([]);
+  salesByCategory = signal<CategorySales[]>([]);
+  ltvDistribution = signal<LTVBucket[]>([]);
+
+  // Computed: selected product's category ID
+  selectedProductCategoryId = computed(() => {
+    const productId = this.selectedProductId();
+    if (!productId) return null;
+    const product = this.mockData.products.find(p => p.id === productId);
+    return product?.categoryId || null;
+  });
+
+  // Computed: total LTV customers
+  totalLTVCustomers = computed(() => {
+    return this.ltvDistribution().reduce((sum, bucket) => sum + bucket.count, 0);
+  });
 
   // Computed values for charts
-  maxCategoryRevenue = 0;
-  totalCategoryRevenue = 0;
-  maxLTVCount = 0;
+  maxCategoryRevenue = computed(() => Math.max(...this.salesByCategory().map(c => c.revenue), 0));
+  totalCategoryRevenue = computed(() => this.salesByCategory().reduce((sum, c) => sum + c.revenue, 0));
+  maxLTVCount = computed(() => Math.max(...this.ltvDistribution().map(b => b.count), 0));
+
+  // Static LTV bar colors
+  readonly ltvBarColors = [
+    'bg-indigo-200',
+    'bg-indigo-300',
+    'bg-indigo-400',
+    'bg-indigo-500',
+    'bg-indigo-600',
+    'bg-indigo-700'
+  ];
 
   // Product table columns configuration
   productColumns: ColumnConfig[] = [
@@ -169,12 +198,13 @@ export class DashboardComponent implements OnInit {
   }
 
   sortProducts(): void {
-    this.topProducts = [...this.topProducts].sort((a, b) => {
+    const sorted = [...this.topProducts()].sort((a, b) => {
       const multiplier = this.sortDirection === 'asc' ? 1 : -1;
       return (a[this.sortColumn] - b[this.sortColumn]) * multiplier;
     });
+    this.topProducts.set(sorted);
     // Create ranked products for the table
-    this.rankedProducts = this.topProducts.map((product, index) => ({
+    this.rankedProducts = sorted.map((product, index) => ({
       ...product,
       rank: index + 1
     }));
@@ -187,16 +217,16 @@ export class DashboardComponent implements OnInit {
     const productId = this.selectedProductId() || undefined;
 
     // Load KPIs first (fast) - product filter takes precedence
-    this.totalRevenue = this.analytics.getTotalRevenue(daysBack, categoryIds, productId);
-    this.totalOrders = this.analytics.getTotalOrders(daysBack, categoryIds, productId);
-    this.uniqueCustomers = this.analytics.getUniqueCustomers(daysBack, categoryIds, productId);
-    this.averageOrderValue = this.analytics.getAverageOrderValue(daysBack, categoryIds, productId);
+    this.totalRevenue.set(this.analytics.getTotalRevenue(daysBack, categoryIds, productId));
+    this.totalOrders.set(this.analytics.getTotalOrders(daysBack, categoryIds, productId));
+    this.uniqueCustomers.set(this.analytics.getUniqueCustomers(daysBack, categoryIds, productId));
+    this.averageOrderValue.set(this.analytics.getAverageOrderValue(daysBack, categoryIds, productId));
 
     // Load change percentages
-    this.revenueChange = this.analytics.getRevenueChange();
-    this.ordersChange = this.analytics.getOrdersChange();
-    this.customersChange = this.analytics.getCustomersChange();
-    this.aovChange = this.analytics.getAOVChange();
+    this.revenueChange.set(this.analytics.getRevenueChange());
+    this.ordersChange.set(this.analytics.getOrdersChange());
+    this.customersChange.set(this.analytics.getCustomersChange());
+    this.aovChange.set(this.analytics.getAOVChange());
 
     this.isLoading = false;
 
@@ -204,42 +234,24 @@ export class DashboardComponent implements OnInit {
     // Note: Products table does NOT filter by productId (would only show 1 product)
     // But DOES filter by categories
     setTimeout(() => {
-      this.topProducts = this.analytics.getTopProducts(10, daysBack, categoryIds);
+      this.topProducts.set(this.analytics.getTopProducts(10, daysBack, categoryIds));
       this.sortProducts();
       this.isLoadingProducts = false;
     }, 100);
 
     // Load categories (always show all categories so user can click different ones)
     setTimeout(() => {
-      this.salesByCategory = this.analytics.getSalesByCategory(daysBack);
-      this.maxCategoryRevenue = Math.max(...this.salesByCategory.map(c => c.revenue), 0);
-      this.totalCategoryRevenue = this.salesByCategory.reduce((sum, c) => sum + c.revenue, 0);
+      this.salesByCategory.set(this.analytics.getSalesByCategory(daysBack));
       this.isLoadingCategories = false;
     }, 200);
 
     // Load LTV distribution (may take 1-2 seconds) - product filter takes precedence
     setTimeout(() => {
-      this.ltvDistribution = this.analytics.getCustomerLTVDistribution(daysBack, categoryIds, productId);
-      this.maxLTVCount = Math.max(...this.ltvDistribution.map(b => b.count), 0);
+      this.ltvDistribution.set(this.analytics.getCustomerLTVDistribution(daysBack, categoryIds, productId));
       this.isLoadingLTV = false;
     }, 300);
   }
 
-  getTotalLTVCustomers(): number {
-    return this.ltvDistribution.reduce((sum, bucket) => sum + bucket.count, 0);
-  }
-
-  getLTVBarColor(index: number): string {
-    const colors = [
-      'bg-indigo-200',
-      'bg-indigo-300',
-      'bg-indigo-400',
-      'bg-indigo-500',
-      'bg-indigo-600',
-      'bg-indigo-700'
-    ];
-    return colors[index] || 'bg-indigo-400';
-  }
 
   onCategoryClick(categoryId: string): void {
     this.selectedCategories.update(current => {
@@ -283,7 +295,7 @@ export class DashboardComponent implements OnInit {
   }
 
   getCategoryBarClass(category: CategorySales, index: number): string {
-    const productCategoryId = this.getSelectedProductCategoryId();
+    const productCategoryId = this.selectedProductCategoryId();
     const categories = this.selectedCategories();
 
     // If a product is selected, highlight its category with emerald
@@ -334,13 +346,6 @@ export class DashboardComponent implements OnInit {
     return product?.name || 'Unknown';
   }
 
-  getSelectedProductCategoryId(): string | null {
-    const productId = this.selectedProductId();
-    if (!productId) return null;
-    const product = this.mockData.products.find(p => p.id === productId);
-    return product?.categoryId || null;
-  }
-
   clearAllFilters(): void {
     this.selectedCategories.set(new Set());
     this.selectedProductId.set(null);
@@ -359,7 +364,7 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  formatCurrency(value: number): string {
+  private formatCurrencyValue(value: number): string {
     if (value >= 1000000) {
       return '$' + (value / 1000000).toFixed(1) + 'M';
     } else if (value >= 1000) {
@@ -368,7 +373,7 @@ export class DashboardComponent implements OnInit {
     return '$' + value.toFixed(2);
   }
 
-  formatNumber(value: number): string {
+  private formatNumberValue(value: number): string {
     if (value >= 1000000) {
       return (value / 1000000).toFixed(1) + 'M';
     } else if (value >= 1000) {

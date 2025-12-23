@@ -35,39 +35,39 @@
       } @else {
         <app-stat-card
           title="Revenue"
-          [value]="totalRevenue"
-          [formattedValue]="formatCurrency(totalRevenue)"
+          [value]="totalRevenue()"
+          [formattedValue]="formattedRevenue()"
           iconPath="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
           iconBgColor="bg-indigo-50"
           iconColor="text-indigo-600"
-          [change]="revenueChange" />
+          [change]="revenueChange()" />
 
         <app-stat-card
           title="Orders"
-          [value]="totalOrders"
-          [formattedValue]="formatNumber(totalOrders)"
+          [value]="totalOrders()"
+          [formattedValue]="formattedOrders()"
           iconPath="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
           iconBgColor="bg-blue-50"
           iconColor="text-blue-600"
-          [change]="ordersChange" />
+          [change]="ordersChange()" />
 
         <app-stat-card
           title="Customers"
-          [value]="uniqueCustomers"
-          [formattedValue]="formatNumber(uniqueCustomers)"
+          [value]="uniqueCustomers()"
+          [formattedValue]="formattedCustomers()"
           iconPath="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
           iconBgColor="bg-emerald-50"
           iconColor="text-emerald-600"
-          [change]="customersChange" />
+          [change]="customersChange()" />
 
         <app-stat-card
           title="Avg Order"
-          [value]="averageOrderValue"
-          [formattedValue]="formatCurrency(averageOrderValue)"
+          [value]="averageOrderValue()"
+          [formattedValue]="formattedAOV()"
           iconPath="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
           iconBgColor="bg-amber-50"
           iconColor="text-amber-600"
-          [change]="aovChange" />
+          [change]="aovChange()" />
       }
     </div>
 
@@ -78,8 +78,8 @@
         <div class="px-6 py-4 border-b border-gray-200">
           <div class="flex items-center justify-between">
             <h2 class="text-lg font-semibold text-gray-900">Top Products</h2>
-            @if (!isLoadingProducts && topProducts.length > 0) {
-              <span class="text-sm text-gray-500">{{ topProducts.length }} products</span>
+            @if (!isLoadingProducts && topProducts().length > 0) {
+              <span class="text-sm text-gray-500">{{ topProducts().length }} products</span>
             }
           </div>
         </div>
@@ -108,8 +108,8 @@
         <div class="px-6 py-4 border-b border-gray-200">
           <div class="flex items-center justify-between">
             <h2 class="text-lg font-semibold text-gray-900">Sales by Category</h2>
-            @if (!isLoadingCategories && salesByCategory.length > 0) {
-              <span class="text-sm text-gray-500">{{ salesByCategory.length }} categories</span>
+            @if (!isLoadingCategories && salesByCategory().length > 0) {
+              <span class="text-sm text-gray-500">{{ salesByCategory().length }} categories</span>
             }
           </div>
         </div>
@@ -127,7 +127,7 @@
               }
             </div>
           } @else {
-            @if (salesByCategory.length === 0) {
+            @if (salesByCategory().length === 0) {
               <div class="text-center py-12">
                 <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
@@ -137,11 +137,11 @@
               </div>
             } @else {
               <div class="space-y-4">
-                @for (category of salesByCategory; track category.id; let i = $index) {
+                @for (category of salesByCategory(); track category.id; let i = $index) {
                   <div
                     class="group cursor-pointer"
                     (click)="onCategoryClick(category.id)"
-                    [class.opacity-60]="(selectedCategories().size > 0 && !selectedCategories().has(category.id) && !selectedProductId()) || (selectedProductId() && getSelectedProductCategoryId() !== category.id)">
+                    [class.opacity-60]="(selectedCategories().size > 0 && !selectedCategories().has(category.id) && !selectedProductId()) || (selectedProductId() && selectedProductCategoryId() !== category.id)">
                     <div class="flex items-center justify-between mb-1">
                       <div class="flex items-center">
                         @if (i === 0) {
@@ -153,14 +153,14 @@
                         }
                         <span class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors"
                           [class.text-indigo-700]="selectedCategories().has(category.id) && !selectedProductId()"
-                          [class.text-emerald-700]="selectedProductId() && getSelectedProductCategoryId() === category.id"
-                          [class.font-semibold]="selectedCategories().has(category.id) || (selectedProductId() && getSelectedProductCategoryId() === category.id)">
+                          [class.text-emerald-700]="selectedProductId() && selectedProductCategoryId() === category.id"
+                          [class.font-semibold]="selectedCategories().has(category.id) || (selectedProductId() && selectedProductCategoryId() === category.id)">
                           {{ category.name }}
                         </span>
                         @if (selectedCategories().has(category.id) && !selectedProductId()) {
                           <span class="ml-2 text-xs text-indigo-500">(selected)</span>
                         }
-                        @if (selectedProductId() && getSelectedProductCategoryId() === category.id) {
+                        @if (selectedProductId() && selectedProductCategoryId() === category.id) {
                           <span class="ml-2 text-xs text-emerald-500">(product's category)</span>
                         }
                       </div>
@@ -177,18 +177,18 @@
                       </span>
                     </div>
                     <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-                      @if (maxCategoryRevenue > 0) {
+                      @if (maxCategoryRevenue() > 0) {
                         <div
                           class="h-2.5 rounded-full transition-all duration-500 ease-out"
                           [class]="getCategoryBarClass(category, i)"
-                          [style.width.%]="(category.revenue / maxCategoryRevenue) * 100">
+                          [style.width.%]="(category.revenue / maxCategoryRevenue()) * 100">
                         </div>
                       }
                     </div>
                     @if (i < 3) {
                       <div class="mt-1 text-xs text-gray-500">
-                        @if (totalCategoryRevenue > 0) {
-                          {{ ((category.revenue / totalCategoryRevenue) * 100).toFixed(1) }}% of total sales
+                        @if (totalCategoryRevenue() > 0) {
+                          {{ ((category.revenue / totalCategoryRevenue()) * 100).toFixed(1) }}% of total sales
                         }
                       </div>
                     }
@@ -209,11 +209,11 @@
             <h2 class="text-lg font-semibold text-gray-900">Customer Lifetime Value Distribution</h2>
             <p class="text-sm text-gray-500 mt-1">Distribution of customers by their total spending</p>
           </div>
-          @if (!isLoadingLTV && ltvDistribution.length > 0) {
+          @if (!isLoadingLTV && ltvDistribution().length > 0) {
             <div class="text-right">
               <div class="text-sm text-gray-500">Total Customers</div>
               <div class="text-lg font-semibold text-gray-900">
-                {{ getTotalLTVCustomers().toLocaleString() }}
+                {{ totalLTVCustomers().toLocaleString() }}
               </div>
             </div>
           }
@@ -234,7 +234,7 @@
             </div>
           </div>
         } @else {
-          @if (ltvDistribution.length === 0) {
+          @if (ltvDistribution().length === 0) {
             <div class="text-center py-12">
               <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -244,13 +244,13 @@
             </div>
           } @else {
             <div class="flex items-end justify-between h-48 gap-2 md:gap-4 mb-4">
-              @for (bucket of ltvDistribution; track bucket.range; let i = $index) {
+              @for (bucket of ltvDistribution(); track bucket.range; let i = $index) {
                 <div class="flex-1 flex flex-col items-center group relative">
-                  @if (maxLTVCount > 0) {
+                  @if (maxLTVCount() > 0) {
                     <div
                       class="w-full rounded-t transition-all duration-300 group-hover:opacity-80 cursor-pointer"
-                      [class]="getLTVBarColor(i)"
-                      [style.height.%]="(bucket.count / maxLTVCount) * 100"
+                      [class]="ltvBarColors[i] || 'bg-indigo-400'"
+                      [style.height.%]="(bucket.count / maxLTVCount()) * 100"
                       [style.min-height.px]="bucket.count > 0 ? 8 : 0">
                     </div>
                     <!-- Tooltip -->
@@ -263,12 +263,12 @@
               }
             </div>
             <div class="flex justify-between gap-2 md:gap-4">
-              @for (bucket of ltvDistribution; track bucket.range; let i = $index) {
+              @for (bucket of ltvDistribution(); track bucket.range; let i = $index) {
                 <div class="flex-1 text-center">
                   <div class="text-xs md:text-sm font-medium text-gray-900">{{ bucket.range }}</div>
                   <div class="text-xs text-gray-500 mt-1">
-                    @if (getTotalLTVCustomers() > 0) {
-                      {{ ((bucket.count / getTotalLTVCustomers()) * 100).toFixed(0) }}%
+                    @if (totalLTVCustomers() > 0) {
+                      {{ ((bucket.count / totalLTVCustomers()) * 100).toFixed(0) }}%
                     } @else {
                       0%
                     }
@@ -279,7 +279,7 @@
             <!-- Summary Stats -->
             <div class="mt-6 pt-6 border-t border-gray-200">
               <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                @for (bucket of ltvDistribution; track bucket.range; let i = $index) {
+                @for (bucket of ltvDistribution(); track bucket.range; let i = $index) {
                   @if (i < 4) {
                     <div class="text-center">
                       <div class="text-2xl font-semibold text-gray-900">{{ bucket.count.toLocaleString() }}</div>
