@@ -2,22 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MockDataService } from '../core/services/mock-data.service';
-import { AnalyticsService } from '../core/services/analytics.service';
+import { CustomerAnalyticsService } from '../core/services/customer-analytics.service';
+import { CustomerRow } from '../core/models/customer-row.model';
 import { DataTableComponent, ColumnConfig, BulkAction } from '../shared/components/data-table/data-table.component';
-
-interface CustomerRow {
-  id: string;
-  name: string;
-  email: string;
-  createdAt: string;
-  orderCount: number;
-  totalSpent: number;
-  avgOrderValue: number;
-  segment: 'new' | 'returning' | 'vip' | 'at-risk';
-  ltvTier: 'high' | 'medium' | 'low';
-  recentOrders: any[];
-}
 
 @Component({
   selector: 'app-customers',
@@ -366,10 +353,7 @@ export class CustomersComponent implements OnInit {
   segmentData: { name: string; count: number; percentage: number; color: string }[] = [];
   newCustomersOverTime: { date: string; count: number }[] = [];
 
-  constructor(
-    private mockData: MockDataService,
-    private analytics: AnalyticsService
-  ) {}
+  constructor(private customerAnalytics: CustomerAnalyticsService) {}
 
   ngOnInit(): void {
     this.loadCustomerData();
@@ -378,71 +362,9 @@ export class CustomersComponent implements OnInit {
   loadCustomerData(): void {
     this.isLoading = true;
 
-    // Build customer rows with computed fields
-    // Uses inefficient nested loops similar to other analytics methods
-    this.customers = this.mockData.customers.map(customer => {
-      // For each customer, scan all orders to compute stats
-      let orderCount = 0;
-      let totalSpent = 0;
-      const recentOrders: any[] = [];
-
-      this.mockData.orders.forEach(order => {
-        if (order.customerId === customer.id) {
-          orderCount++;
-          order.lineItems.forEach(item => {
-            totalSpent += item.totalPrice;
-          });
-          recentOrders.push({
-            id: order.id,
-            orderNumber: order.id,
-            total: order.total,
-            status: order.status,
-            createdAt: order.createdAt
-          });
-        }
-      });
-
-      // Sort recent orders
-      recentOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-      // Calculate segment
-      const daysSinceCreated = this.daysSince(customer.createdAt);
-      const daysSinceLastOrder = recentOrders.length > 0 ? this.daysSince(recentOrders[0].createdAt) : 999;
-
-      let segment: 'new' | 'returning' | 'vip' | 'at-risk';
-      if (daysSinceCreated <= 30 && orderCount <= 1) {
-        segment = 'new';
-      } else if (totalSpent >= 1000 || orderCount >= 10) {
-        segment = 'vip';
-      } else if (daysSinceLastOrder >= 60) {
-        segment = 'at-risk';
-      } else {
-        segment = 'returning';
-      }
-
-      // Calculate LTV tier
-      let ltvTier: 'high' | 'medium' | 'low';
-      if (totalSpent >= 500) {
-        ltvTier = 'high';
-      } else if (totalSpent >= 100) {
-        ltvTier = 'medium';
-      } else {
-        ltvTier = 'low';
-      }
-
-      return {
-        id: customer.id,
-        name: customer.name,
-        email: customer.email,
-        createdAt: customer.createdAt,
-        orderCount,
-        totalSpent,
-        avgOrderValue: orderCount > 0 ? totalSpent / orderCount : 0,
-        segment,
-        ltvTier,
-        recentOrders: recentOrders.slice(0, 5)
-      };
-    });
+    // O(n + m) algorithm via CustomerAnalyticsService
+    // Instead of O(n * m) nested loops
+    this.customers = this.customerAnalytics.getEnrichedCustomers();
 
     this.filterCustomers();
     this.calculateKPIs();
@@ -534,12 +456,6 @@ export class CustomersComponent implements OnInit {
       case '90d': return 90;
       default: return 365;
     }
-  }
-
-  daysSince(dateString: string): number {
-    const date = new Date(dateString);
-    const now = new Date();
-    return Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
   }
 
   setupCharts(): void {

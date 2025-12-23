@@ -1,0 +1,43 @@
+@switch (variant) {
+  <!-- Pill with icon (e.g., order statuses) -->
+  @case ('icon') {
+    <span
+      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium"
+      [class]="bgColor + ' ' + textColor">
+      @if (iconPath) {
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="iconPath"/>
+        </svg>
+      }
+      <span>{{ label }}</span>
+    </span>
+  }
+
+  <!-- Pill with dot indicator (e.g., customer segments) -->
+  @case ('dot') {
+    <span
+      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium"
+      [class]="bgColor + ' ' + textColor">
+      @if (dotColor) {
+        <span class="w-2 h-2 rounded-full" [class]="dotColor"></span>
+      }
+      <span>{{ label }}</span>
+    </span>
+  }
+
+  <!-- Plain text badge (e.g., LTV tiers) -->
+  @case ('plain') {
+    <span class="inline-flex items-center gap-1 text-sm font-medium" [class]="textColor">
+      <span>{{ label }}</span>
+    </span>
+  }
+
+  <!-- Default pill badge -->
+  @default {
+    <span
+      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium"
+      [class]="bgColor + ' ' + textColor">
+      <span>{{ label }}</span>
+    </span>
+  }
+}

@@ -1,0 +1,691 @@
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+
+  <!-- Search bar - only if searchable -->
+  @if (searchable) {
+    <div class="p-4 border-b border-gray-200">
+      <div class="relative">
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          (input)="onSearchInput()"
+          [placeholder]="searchPlaceholder"
+          class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+        <span class="absolute left-3 top-2.5 text-gray-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </span>
+      </div>
+    </div>
+  }
+
+  <!-- Bulk actions bar - only if showBulkActions and items selected -->
+  @if (showBulkActions && selectedIds.size > 0) {
+    <div class="px-4 py-3 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
+      <span class="text-sm text-indigo-700 font-medium">
+        {{ selectedIds.size }} item{{ selectedIds.size > 1 ? 's' : '' }} selected
+      </span>
+      <div class="flex gap-2">
+        @for (action of bulkActions; track action.id) {
+          @if (action.variant === 'primary') {
+            <button
+              (click)="onBulkAction(action.id)"
+              class="px-3 py-1.5 text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">
+              @if (action.icon) {
+                <span class="mr-1">{{ action.icon }}</span>
+              }
+              {{ action.label }}
+            </button>
+          } @else if (action.variant === 'secondary') {
+            <button
+              (click)="onBulkAction(action.id)"
+              class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-gray-700 border border-gray-300 hover:bg-gray-50">
+              @if (action.icon) {
+                <span class="mr-1">{{ action.icon }}</span>
+              }
+              {{ action.label }}
+            </button>
+          } @else if (action.variant === 'danger') {
+            <button
+              (click)="onBulkAction(action.id)"
+              class="px-3 py-1.5 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700">
+              @if (action.icon) {
+                <span class="mr-1">{{ action.icon }}</span>
+              }
+              {{ action.label }}
+            </button>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Loading state -->
+  @if (loading) {
+    <div class="p-6">
+      @for (i of [1,2,3,4,5]; track i) {
+        <div class="flex items-center py-3 animate-pulse">
+          @if (selectable && selectionMode === 'multi') {
+            <div class="w-5 h-5 bg-gray-200 rounded mr-4"></div>
+          }
+          @if (showAvatar) {
+            <div class="w-8 h-8 bg-gray-200 rounded-full mr-3"></div>
+          }
+          <div class="h-4 bg-gray-200 rounded flex-1 mr-4"></div>
+          <div class="h-4 bg-gray-200 rounded w-20 mr-4"></div>
+          <div class="h-4 bg-gray-200 rounded w-24"></div>
+        </div>
+      }
+    </div>
+  } @else {
+
+    <!-- Empty state -->
+    @if (getFilteredData().length === 0) {
+      <div class="p-12 text-center">
+        <div class="text-gray-400 text-4xl mb-3">
+          <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+          </svg>
+        </div>
+        <div class="text-gray-500">{{ emptyMessage }}</div>
+        @if (searchQuery) {
+          <button
+            (click)="clearSearch()"
+            class="mt-2 text-sm text-indigo-600 hover:text-indigo-800">
+            Clear search
+          </button>
+        }
+      </div>
+    } @else {
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <!-- Checkbox column for multi-select -->
+              @if (selectable && selectionMode === 'multi') {
+                <th class="w-10 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    [checked]="isAllSelected()"
+                    (change)="toggleSelectAll()"
+                    class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+                </th>
+              }
+
+              @for (col of columns; track col.key) {
+                @if (!col.hidden) {
+                  <th
+                    class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                    [class.text-left]="col.align !== 'right' && col.align !== 'center'"
+                    [class.text-right]="col.align === 'right'"
+                    [class.text-center]="col.align === 'center'"
+                    [class.cursor-pointer]="col.sortable !== false && sortable"
+                    [class.hover:bg-gray-100]="col.sortable !== false && sortable"
+                    [style.width]="col.width"
+                    (click)="col.sortable !== false && sortable && onSortColumn(col.key)">
+                    <div class="flex items-center gap-1"
+                         [class.justify-end]="col.align === 'right'"
+                         [class.justify-center]="col.align === 'center'">
+                      {{ col.label }}
+                      @if (col.sortable !== false && sortable && sortColumn === col.key) {
+                        @if (sortDirection === 'desc') {
+                          <span class="text-indigo-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                            </svg>
+                          </span>
+                        } @else {
+                          <span class="text-indigo-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                            </svg>
+                          </span>
+                        }
+                      }
+                    </div>
+                  </th>
+                }
+              }
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-100">
+            @for (row of getPaginatedData(); track row.id; let idx = $index) {
+              <!-- Main row -->
+              <tr
+                class="transition-colors"
+                [class.bg-indigo-50]="isRowSelected(row) || expandedRowId === row.id"
+                [class.hover:bg-gray-50]="!isRowSelected(row) && expandedRowId !== row.id"
+                [class.cursor-pointer]="rowClickable"
+                (click)="onRowClick(row)">
+
+                <!-- Checkbox cell -->
+                @if (selectable && selectionMode === 'multi') {
+                  <td class="px-4 py-3" (click)="$event.stopPropagation()">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedIds.has(row.id)"
+                      (change)="toggleRowSelection(row)"
+                      class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+                  </td>
+                }
+
+                <!-- Data cells -->
+                @for (col of columns; track col.key) {
+                  @if (!col.hidden) {
+                    <td
+                      class="px-4 py-3"
+                      [class.text-right]="col.align === 'right'"
+                      [class.text-center]="col.align === 'center'">
+
+                      <!-- Avatar + Name type -->
+                      @if (col.type === 'avatar-name') {
+                        <div class="flex items-center gap-3">
+                          @if (showAvatar) {
+                            <div
+                              class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium"
+                              [class.bg-indigo-100]="!avatarColorField || getAvatarColor(row) === 'indigo'"
+                              [class.text-indigo-700]="!avatarColorField || getAvatarColor(row) === 'indigo'"
+                              [class.bg-emerald-100]="avatarColorField && getAvatarColor(row) === 'emerald'"
+                              [class.text-emerald-700]="avatarColorField && getAvatarColor(row) === 'emerald'"
+                              [class.bg-amber-100]="avatarColorField && getAvatarColor(row) === 'amber'"
+                              [class.text-amber-700]="avatarColorField && getAvatarColor(row) === 'amber'"
+                              [class.bg-purple-100]="avatarColorField && getAvatarColor(row) === 'purple'"
+                              [class.text-purple-700]="avatarColorField && getAvatarColor(row) === 'purple'"
+                              [class.bg-blue-100]="avatarColorField && getAvatarColor(row) === 'blue'"
+                              [class.text-blue-700]="avatarColorField && getAvatarColor(row) === 'blue'"
+                              [class.bg-red-100]="avatarColorField && getAvatarColor(row) === 'red'"
+                              [class.text-red-700]="avatarColorField && getAvatarColor(row) === 'red'">
+                              {{ getInitials(row[avatarField]) }}
+                            </div>
+                          }
+                          <div>
+                            <div class="font-medium text-gray-900">{{ row[col.key] }}</div>
+                            @if (secondaryTextField && row[secondaryTextField]) {
+                              <div class="text-sm text-gray-500">{{ row[secondaryTextField] }}</div>
+                            }
+                          </div>
+                        </div>
+
+                      <!-- Currency type -->
+                      } @else if (col.type === 'currency') {
+                        <span class="font-mono text-gray-900">
+                          @if (row[col.key] >= 1000000) {
+                            {{ '$' + (row[col.key] / 1000000).toFixed(2) + 'M' }}
+                          } @else if (row[col.key] >= 10000) {
+                            {{ '$' + (row[col.key] / 1000).toFixed(1) + 'K' }}
+                          } @else if (row[col.key] >= 1000) {
+                            {{ '$' + row[col.key].toFixed(0) }}
+                          } @else {
+                            {{ '$' + row[col.key].toFixed(2) }}
+                          }
+                        </span>
+
+                      <!-- Number type -->
+                      } @else if (col.type === 'number') {
+                        <span class="text-gray-900">{{ row[col.key] }}</span>
+
+                      <!-- Date type -->
+                      } @else if (col.type === 'date') {
+                        <span class="text-gray-600">{{ formatDate(row[col.key]) }}</span>
+
+                      <!-- Status type - using BadgeComponent -->
+                      } @else if (col.type === 'status') {
+                        @if (statusType === 'product-badge') {
+                          <!-- Product badges have special logic based on quantity -->
+                          @if (row['quantity'] > 100) {
+                            <app-badge
+                              label="Best Seller"
+                              bgColor="bg-emerald-100"
+                              textColor="text-emerald-800"
+                              variant="pill" />
+                          } @else if (row['quantity'] < 10) {
+                            <app-badge
+                              label="Low Volume"
+                              bgColor="bg-amber-100"
+                              textColor="text-amber-800"
+                              variant="pill" />
+                          } @else if (row['quantity'] >= 50 && row['quantity'] <= 100) {
+                            <app-badge
+                              label="Steady Seller"
+                              bgColor="bg-blue-100"
+                              textColor="text-blue-800"
+                              variant="pill" />
+                          }
+                        } @else {
+                          <!-- Standard status badges -->
+                          @if (getBadgeConfig(row[statusField]); as badge) {
+                            <app-badge
+                              [label]="badge.label"
+                              [bgColor]="badge.bgColor"
+                              [textColor]="badge.textColor"
+                              [variant]="badge.variant"
+                              [dotColor]="badge.dotColor"
+                              [iconPath]="badge.iconPath" />
+                          }
+                        }
+
+                      <!-- Badge type (generic) -->
+                      } @else if (col.type === 'badge') {
+                        @if (row[col.key]) {
+                          <app-badge
+                            [label]="row[col.key]"
+                            bgColor="bg-gray-100"
+                            textColor="text-gray-800"
+                            variant="pill" />
+                        }
+
+                      <!-- Default text type -->
+                      } @else {
+                        <span class="text-gray-900">{{ row[col.key] }}</span>
+                      }
+
+                    </td>
+                  }
+                }
+              </tr>
+
+              <!-- Expanded row (inline mode) -->
+              @if (expandable && expansionMode === 'inline' && expandedRowId === row.id) {
+                <tr class="bg-gray-50">
+                  <td [attr.colspan]="getColspan()" class="px-4 py-4">
+
+                    @if (tableId === 'orders') {
+                      <!-- Order expansion content -->
+                      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Customer Information</h4>
+                          <div class="space-y-2 text-sm">
+                            <div>
+                              <span class="text-gray-500">Name:</span>
+                              <span class="ml-2 text-gray-900">{{ row['customerName'] }}</span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500">Email:</span>
+                              <span class="ml-2 text-gray-900">{{ row['customerEmail'] }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Order Items</h4>
+                          <div class="space-y-1">
+                            @if (row['lineItems']) {
+                              @for (item of row['lineItems']; track item.productId) {
+                                <div class="text-sm flex justify-between">
+                                  <span class="text-gray-600">{{ item.quantity }}x {{ item.productName }}</span>
+                                  <span class="text-gray-900 font-mono">{{ '$' + item.totalPrice.toFixed(2) }}</span>
+                                </div>
+                              }
+                            }
+                          </div>
+                        </div>
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Order Summary</h4>
+                          <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                              <span class="text-gray-500">Subtotal:</span>
+                              <span class="text-gray-900 font-mono">{{ '$' + row['total']?.toFixed(2) }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                              <span class="text-gray-500">Shipping:</span>
+                              <span class="text-gray-900 font-mono">$0.00</span>
+                            </div>
+                            <div class="flex justify-between font-semibold border-t border-gray-200 pt-2">
+                              <span class="text-gray-900">Total:</span>
+                              <span class="text-gray-900 font-mono">{{ '$' + row['total']?.toFixed(2) }}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                    } @else if (tableId === 'customers') {
+                      <!-- Customer expansion content -->
+                      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Contact Details</h4>
+                          <div class="space-y-2 text-sm">
+                            <div>
+                              <span class="text-gray-500">Email:</span>
+                              <span class="ml-2 text-gray-900">{{ row['email'] }}</span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500">Member Since:</span>
+                              <span class="ml-2 text-gray-900">{{ formatDate(row['createdAt']) }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Purchase History</h4>
+                          <div class="space-y-2 text-sm">
+                            <div>
+                              <span class="text-gray-500">Total Orders:</span>
+                              <span class="ml-2 text-gray-900">{{ row['orderCount'] }}</span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500">Total Spent:</span>
+                              <span class="ml-2 text-gray-900 font-mono">{{ '$' + row['totalSpent']?.toFixed(2) }}</span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500">Avg Order Value:</span>
+                              <span class="ml-2 text-gray-900 font-mono">{{ '$' + row['avgOrderValue']?.toFixed(2) }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Recent Orders</h4>
+                          @if (row['recentOrders'] && row['recentOrders'].length > 0) {
+                            <div class="space-y-1">
+                              @for (order of row['recentOrders'].slice(0, 3); track order.id) {
+                                <div class="text-sm flex justify-between">
+                                  <span class="text-gray-600">{{ order.orderNumber || order.id }}</span>
+                                  <span class="text-gray-900 font-mono">{{ '$' + order.total.toFixed(2) }}</span>
+                                </div>
+                              }
+                            </div>
+                          } @else {
+                            <div class="text-sm text-gray-500">No orders yet</div>
+                          }
+                        </div>
+                      </div>
+
+                    } @else if (tableId === 'products') {
+                      <!-- Product expansion content -->
+                      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Product Details</h4>
+                          <div class="space-y-2 text-sm">
+                            <div>
+                              <span class="text-gray-500">Category:</span>
+                              <span class="ml-2 text-gray-900">{{ row['categoryName'] }}</span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500">Price:</span>
+                              <span class="ml-2 text-gray-900 font-mono">{{ '$' + row['price']?.toFixed(2) }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <h4 class="text-sm font-semibold text-gray-900 mb-3">Performance</h4>
+                          <div class="space-y-2 text-sm">
+                            <div>
+                              <span class="text-gray-500">Units Sold:</span>
+                              <span class="ml-2 text-gray-900">{{ row['quantity'] }}</span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500">Revenue:</span>
+                              <span class="ml-2 text-gray-900 font-mono">{{ '$' + row['revenue']?.toFixed(2) }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div></div>
+                      </div>
+                    }
+
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      @if (paginated && getTotalPages() > 1) {
+        <div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
+          <div class="text-sm text-gray-500">
+            Showing {{ getPageStart() }} to {{ getPageEnd() }} of {{ getFilteredData().length }} results
+          </div>
+          <div class="flex gap-1">
+            <button
+              (click)="goToPage(currentPage - 1)"
+              [disabled]="currentPage === 1"
+              class="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50">
+              Previous
+            </button>
+            @for (page of getPageNumbers(); track page) {
+              <button
+                (click)="goToPage(page)"
+                class="px-3 py-1 text-sm rounded border"
+                [class.bg-indigo-600]="page === currentPage"
+                [class.text-white]="page === currentPage"
+                [class.border-indigo-600]="page === currentPage"
+                [class.border-gray-300]="page !== currentPage"
+                [class.hover:bg-gray-50]="page !== currentPage">
+                {{ page }}
+              </button>
+            }
+            <button
+              (click)="goToPage(currentPage + 1)"
+              [disabled]="currentPage === getTotalPages()"
+              class="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50">
+              Next
+            </button>
+          </div>
+        </div>
+      }
+
+    }
+  }
+
+</div>
+
+<!-- Side panel (panel mode) -->
+@if (expandable && expansionMode === 'panel' && expandedRowId) {
+  <div class="fixed inset-0 z-40" (click)="closePanel()">
+    <div class="absolute inset-0 bg-black bg-opacity-25"></div>
+  </div>
+  <div class="fixed right-0 top-0 h-full w-[400px] bg-white shadow-2xl z-50 overflow-y-auto">
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-lg font-semibold text-gray-900">
+          @if (tableId === 'orders') {
+            Order Details
+          } @else if (tableId === 'customers') {
+            Customer Details
+          } @else if (tableId === 'products') {
+            Product Details
+          }
+        </h2>
+        <button
+          (click)="closePanel()"
+          class="text-gray-400 hover:text-gray-600 text-xl p-1 rounded hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      @if (tableId === 'customers') {
+        @if (getExpandedRow(); as row) {
+          <div class="space-y-6">
+            <!-- Customer header -->
+            <div class="flex items-center gap-4">
+              <div
+                class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-semibold"
+                [class.bg-indigo-100]="!avatarColorField || getAvatarColor(row) === 'indigo'"
+                [class.text-indigo-700]="!avatarColorField || getAvatarColor(row) === 'indigo'"
+                [class.bg-emerald-100]="avatarColorField && getAvatarColor(row) === 'emerald'"
+                [class.text-emerald-700]="avatarColorField && getAvatarColor(row) === 'emerald'"
+                [class.bg-purple-100]="avatarColorField && getAvatarColor(row) === 'purple'"
+                [class.text-purple-700]="avatarColorField && getAvatarColor(row) === 'purple'"
+                [class.bg-blue-100]="avatarColorField && getAvatarColor(row) === 'blue'"
+                [class.text-blue-700]="avatarColorField && getAvatarColor(row) === 'blue'"
+                [class.bg-red-100]="avatarColorField && getAvatarColor(row) === 'red'"
+                [class.text-red-700]="avatarColorField && getAvatarColor(row) === 'red'">
+                {{ getInitials(row['name']) }}
+              </div>
+              <div>
+                <div class="text-xl font-semibold text-gray-900">{{ row['name'] }}</div>
+                <div class="text-gray-500">{{ row['email'] }}</div>
+              </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-2 gap-4">
+              <div class="bg-gray-50 rounded-lg p-4">
+                <div class="text-sm text-gray-500">Total Spent</div>
+                <div class="text-xl font-semibold text-gray-900 font-mono">
+                  {{ '$' + row['totalSpent']?.toFixed(2) }}
+                </div>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-4">
+                <div class="text-sm text-gray-500">Orders</div>
+                <div class="text-xl font-semibold text-gray-900">
+                  {{ row['orderCount'] }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Segment & Tier -->
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-gray-500">Segment</span>
+                @if (getBadgeConfig(row['segment'], 'customer-segment'); as badge) {
+                  <app-badge
+                    [label]="badge.label"
+                    [bgColor]="badge.bgColor"
+                    [textColor]="badge.textColor"
+                    [variant]="badge.variant"
+                    [dotColor]="badge.dotColor" />
+                }
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-500">LTV Tier</span>
+                @if (getBadgeConfig(row['ltvTier'], 'ltv-tier'); as badge) {
+                  <app-badge
+                    [label]="badge.label"
+                    [textColor]="badge.textColor"
+                    variant="plain" />
+                }
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-500">Member Since</span>
+                <span class="text-gray-900">{{ formatDate(row['createdAt']) }}</span>
+              </div>
+            </div>
+
+            <!-- Recent Orders -->
+            <div>
+              <h3 class="text-sm font-semibold text-gray-900 mb-3">Recent Orders</h3>
+              @if (row['recentOrders'] && row['recentOrders'].length > 0) {
+                <div class="space-y-2">
+                  @for (order of row['recentOrders']; track order.id) {
+                    <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                      <div>
+                        <div class="font-medium text-gray-900">{{ order.orderNumber || order.id }}</div>
+                        <div class="text-sm text-gray-500">{{ formatDate(order.createdAt) }}</div>
+                      </div>
+                      <div class="text-right">
+                        <div class="font-mono text-gray-900">{{ '$' + order.total.toFixed(2) }}</div>
+                        @if (getBadgeConfig(order.status, 'order-status'); as badge) {
+                          <span class="text-xs" [class]="badge.textColor">{{ badge.label }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="text-gray-500 text-sm">No orders yet</div>
+              }
+            </div>
+          </div>
+        }
+      } @else if (tableId === 'orders') {
+        @if (getExpandedRow(); as row) {
+          <div class="space-y-6">
+            <!-- Order header -->
+            <div>
+              <div class="text-xl font-semibold text-gray-900">{{ row['orderNumber'] || row['id'] }}</div>
+              <div class="text-gray-500">{{ formatDate(row['createdAt']) }}</div>
+            </div>
+
+            <!-- Status -->
+            <div class="flex items-center gap-2">
+              @if (getBadgeConfig(row['status'], 'order-status'); as badge) {
+                <app-badge
+                  [label]="badge.label"
+                  [bgColor]="badge.bgColor"
+                  [textColor]="badge.textColor"
+                  [variant]="badge.variant"
+                  [iconPath]="badge.iconPath" />
+              }
+            </div>
+
+            <!-- Customer -->
+            <div>
+              <h3 class="text-sm font-semibold text-gray-900 mb-2">Customer</h3>
+              <div class="text-gray-900">{{ row['customerName'] }}</div>
+              <div class="text-sm text-gray-500">{{ row['customerEmail'] }}</div>
+            </div>
+
+            <!-- Items -->
+            <div>
+              <h3 class="text-sm font-semibold text-gray-900 mb-3">Items</h3>
+              @if (row['lineItems']) {
+                <div class="space-y-2">
+                  @for (item of row['lineItems']; track item.productId) {
+                    <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                      <div>
+                        <div class="font-medium text-gray-900">{{ item.productName }}</div>
+                        <div class="text-sm text-gray-500">Qty: {{ item.quantity }} x {{ '$' + item.unitPrice.toFixed(2) }}</div>
+                      </div>
+                      <div class="font-mono text-gray-900">{{ '$' + item.totalPrice.toFixed(2) }}</div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Total -->
+            <div class="bg-gray-50 rounded-lg p-4">
+              <div class="flex justify-between items-center text-lg font-semibold">
+                <span class="text-gray-900">Total</span>
+                <span class="font-mono text-gray-900">{{ '$' + row['total']?.toFixed(2) }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      } @else if (tableId === 'products') {
+        @if (getExpandedRow(); as row) {
+          <div class="space-y-6">
+            <!-- Product header -->
+            <div>
+              <div class="text-xl font-semibold text-gray-900">{{ row['name'] }}</div>
+              <div class="text-gray-500">{{ row['categoryName'] }}</div>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-2 gap-4">
+              <div class="bg-gray-50 rounded-lg p-4">
+                <div class="text-sm text-gray-500">Revenue</div>
+                <div class="text-xl font-semibold text-gray-900 font-mono">
+                  {{ '$' + row['revenue']?.toFixed(2) }}
+                </div>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-4">
+                <div class="text-sm text-gray-500">Units Sold</div>
+                <div class="text-xl font-semibold text-gray-900">
+                  {{ row['quantity'] }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Details -->
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-gray-500">Unit Price</span>
+                <span class="font-mono text-gray-900">{{ '$' + row['price']?.toFixed(2) }}</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-500">Rank</span>
+                <span class="text-gray-900">#{{ row['rank'] }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}
