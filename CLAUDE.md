@@ -15,6 +15,27 @@
   - Example: `CustomerRow` interface → `src/app/core/models/customer-row.model.ts`
   - This improves reusability and keeps files focused on a single responsibility.
 
+## Angular Signals
+
+- **Use signal-based inputs**: Prefer `input()` and `input.required()` over `@Input()` decorator for component inputs.
+  ```typescript
+  // Preferred
+  storeName = input<string>();           // optional input
+  data = input.required<MyData[]>();     // required input
+
+  // Avoid
+  @Input() storeName?: string;
+  @Input() data!: MyData[];
+  ```
+- **Use signal-based outputs**: Prefer `output()` over `@Output()` decorator.
+  ```typescript
+  // Preferred
+  selectionChange = output<Item[]>();
+
+  // Avoid
+  @Output() selectionChange = new EventEmitter<Item[]>();
+  ```
+
 # Project Guidelines
 
 ## Code Quality

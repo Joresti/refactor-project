@@ -1,16 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { AnalyticsService } from '../core/services/analytics.service';
 import { MockDataService } from '../core/services/mock-data.service';
 import { Order } from '../core/models/order.model';
 import { DataTableComponent, ColumnConfig } from '../shared/components/data-table/data-table.component';
+import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
 
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DataTableComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, NavBarComponent],
   templateUrl: './orders.component.html',
   styles: [`
     .rotate-90 {

@@ -1,16 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { MockDataService } from '../core/services/mock-data.service';
 import { AnalyticsService } from '../core/services/analytics.service';
 import { Store } from '../core/models/store.model';
 import { ProductPerformance, CategorySales, LTVBucket } from '../core/models/analytics.model';
 import { DataTableComponent, ColumnConfig } from '../shared/components/data-table/data-table.component';
+import { NavBarComponent } from '../shared/components/nav-bar/nav-bar.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, DataTableComponent],
+  imports: [CommonModule, DataTableComponent, NavBarComponent],
   templateUrl: './dashboard.component.html',
   styles: [`
     :host {
